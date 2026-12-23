@@ -1,0 +1,5 @@
+*.sql linguist-vendored -linguist-detectable
+*.py linguist-vendored -linguist-detectable
+*.dax linguist-vendored -linguist-detectable
+*.html linguist-vendored -linguist-detectable
+* linguist-vendored -linguist-detectable
