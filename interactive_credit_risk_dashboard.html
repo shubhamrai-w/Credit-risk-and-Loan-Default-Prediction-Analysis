@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Credit Risk & Loan Default — Executive Dashboard</title>
+<style>
+  :root {
+    --bg: #07080c;
+    --sidebar: #0e1017;
+    --card: #12151e;
+    --card-2: #181c28;
+    --border: rgba(255, 255, 255, 0.14);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --orange: #f97316;
+    --orange-soft: #fb923c;
+    --teal: #0d9488;
+    --teal-bright: #2dd4bf;
+    --green: #16a34a;
+    --yellow: #eab308;
+    --red: #dc2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    background:
+      radial-gradient(ellipse at 25% 15%, rgba(249,115,22,0.08) 0%, transparent 45%),
+      radial-gradient(ellipse at 85% 80%, rgba(13,148,136,0.10) 0%, transparent 45%),
+      var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    width: 228px;
+    min-width: 228px;
+    background: linear-gradient(180deg, #11131b 0%, #090a0f 100%);
+    border-right: 1px solid var(--border);
+    padding: 18px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .brand {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--text);
+    letter-spacing: 0.2px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .brand span { color: var(--orange); }
+  .nav-btn {
+    width: 100%;
+    text-align: left;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.18);
+    background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.01));
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .nav-btn:hover { border-color: rgba(249,115,22,0.65); }
+  .nav-btn.active {
+    background: linear-gradient(135deg, rgba(249,115,22,0.28), rgba(249,115,22,0.08));
+    border-color: var(--orange);
+    color: #fff;
+    box-shadow: 0 0 14px rgba(249,115,22,0.2);
+  }
+  .slicer-group {
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+  .slicer { display: flex; flex-direction: column; gap: 4px; }
+  .slicer label { font-size: 11.5px; color: #e2e8f0; font-weight: 600; }
+  .slicer select {
+    background: #0d1017;
+    color: var(--text);
+    border: 1px solid rgba(255,255,255,0.28);
+    border-radius: 5px;
+    padding: 6px 8px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .reset-btn {
+    margin-top: 4px;
+    padding: 8px 10px;
+    border-radius: 7px;
+    border: 1px solid rgba(249,115,22,0.55);
+    background: rgba(249,115,22,0.12);
+    color: var(--orange-soft);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .reset-btn:hover { background: rgba(249,115,22,0.25); }
+  .sidebar-note {
+    margin-top: auto;
+    font-size: 10.5px;
+    color: var(--muted);
+    line-height: 1.4;
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+  }
+
+  /* Main content */
+  .main {
+    flex: 1;
+    padding: 16px 20px 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  /* Top 6 KPI Strip */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(120px, 1fr));
+    gap: 10px;
+  }
+  .kpi {
+    background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.015));
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 10px 12px;
+    text-align: center;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+  }
+  .kpi .val { font-size: 24px; font-weight: 800; color: #fff; letter-spacing: -0.4px; }
+  .kpi .lbl { font-size: 11px; color: #cbd5e1; margin-top: 4px; font-weight: 600; }
+
+  /* Dashboard 3-col layout matching reference screenshot */
+  .grid-main {
+    display: grid;
+    grid-template-columns: 1fr 1.18fr 1fr;
+    grid-template-rows: auto auto;
+    gap: 14px;
+    align-items: stretch;
+  }
+  .card {
+    background: linear-gradient(180deg, rgba(22,25,35,0.92), rgba(11,13,19,0.96));
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 14px 10px;
+    box-shadow: 0 10px 26px rgba(0,0,0,0.5);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .card-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #f8fafc;
+    text-align: center;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+  }
+  .span-2-rows { grid-row: span 2; }
+  .mini-toggle {
+    font-size: 10px;
+    font-weight: 700;
+    background: rgba(255,255,255,0.08);
+    color: #e2e8f0;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 2px 7px;
+    cursor: pointer;
+  }
+  .mini-toggle.active { background: var(--orange); color: #0b0d13; border-color: var(--orange); }
+
+  /* Heatmap matrix table */
+  .matrix { width: 100%; border-collapse: separate; border-spacing: 0 4px; font-size: 11.5px; }
+  .matrix th {
+    font-size: 10.5px;
+    color: #f1f5f9;
+    font-weight: 700;
+    padding: 4px 6px 8px;
+    text-align: right;
+    border-bottom: 1px solid rgba(255,255,255,0.18);
+  }
+  .matrix th:first-child, .matrix td:first-child { text-align: left; }
+  .matrix td {
+    padding: 7px 8px;
+    text-align: right;
+    font-weight: 700;
+    color: #fff;
+  }
+  .matrix tr.group-hdr td {
+    color: #e2e8f0;
+    font-size: 10.5px;
+    font-style: italic;
+    padding: 8px 6px 2px;
+    background: transparent !important;
+    font-weight: 700;
+  }
+  .matrix td.label-cell { color: #e2e8f0; font-weight: 600; background: transparent !important; }
+  .matrix tr.total-row td {
+    border-top: 1px solid rgba(255,255,255,0.28);
+    padding-top: 8px;
+    color: #fff;
+    background: rgba(255,255,255,0.05) !important;
+  }
+
+  /* Secondary tab views */
+  .view-panel { display: none; flex-direction: column; gap: 14px; }
+  .view-panel.active { display: flex; }
+  .sql-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .sql-card {
+    background: linear-gradient(180deg, rgba(22,25,35,0.92), rgba(11,13,19,0.96));
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--orange);
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 12px;
+  }
+  .sql-card .q { font-size: 10px; font-weight: 800; color: var(--orange-soft); letter-spacing: 0.4px; }
+  .sql-card h4 { font-size: 13px; margin: 3px 0 4px; color: #fff; }
+  .sql-card p { color: #cbd5e1; line-height: 1.45; }
+
+  svg { width: 100%; height: auto; display: block; }
+  .hov { transition: opacity 0.14s ease; cursor: pointer; }
+  .hov:hover { opacity: 0.82; }
+
+  .tooltip {
+    position: fixed;
+    pointer-events: none;
+    background: #020617;
+    border: 1px solid rgba(249,115,22,0.55);
+    color: #fff;
+    padding: 8px 11px;
+    border-radius: 8px;
+    font-size: 11.5px;
+    line-height: 1.45;
+    box-shadow: 0 10px 26px rgba(0,0,0,0.65);
+    display: none;
+    z-index: 999;
+  }
+
+  @media (max-width: 1100px) {
+    body { flex-direction: column; }
+    .sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border); }
+    .kpi-row { grid-template-columns: repeat(3, 1fr); }
+    .grid-main { grid-template-columns: 1fr; }
+    .span-2-rows { grid-row: auto; }
+    .sql-cards { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="brand">Credit Risk <span>Analytics</span></div>
+  <button class="nav-btn active" data-tab="overview">Executive Overview</button>
+  <button class="nav-btn" data-tab="borrowers">Borrower Risk Profiles</button>
+  <button class="nav-btn" data-tab="details">Detailed SQL Metrics</button>
+
+  <div class="slicer-group">
+    <div class="slicer">
+      <label for="fGrade">Loan Grade</label>
+      <select id="fGrade"><option value="ALL">All</option></select>
+    </div>
+    <div class="slicer">
+      <label for="fTerm">Loan Term (Months)</label>
+      <select id="fTerm">
+        <option value="ALL">All</option>
+        <option value="36">36 Months</option>
+        <option value="60">60 Months</option>
+      </select>
+    </div>
+    <div class="slicer">
+      <label for="fHome">Home Ownership</label>
+      <select id="fHome"><option value="ALL">All</option></select>
+    </div>
+    <div class="slicer">
+      <label for="fYearFrom">Issue Year From</label>
+      <select id="fYearFrom"></select>
+    </div>
+    <div class="slicer">
+      <label for="fYearTo">Issue Year To</label>
+      <select id="fYearTo"></select>
+    </div>
+    <button class="reset-btn" id="resetBtn">Reset Filters</button>
+  </div>
+
+  <div class="sidebar-note">
+    Portfolio: <strong>39,978 loans</strong><br/>
+    Verified against 24 SQL queries (Q01–Q24) &amp; Basel PD/LGD/EAD metrics.
+  </div>
+</aside>
+
+<main class="main">
+  <!-- Top 6 KPI Cards -->
+  <section class="kpi-row">
+    <div class="kpi"><div class="val" id="kLoans">—</div><div class="lbl">Total Loans</div></div>
+    <div class="kpi"><div class="val" id="kVol">—</div><div class="lbl">Total Volume (AUM)</div></div>
+    <div class="kpi"><div class="val" id="kAvgLoan">—</div><div class="lbl">Average Loan Value</div></div>
+    <div class="kpi"><div class="val" id="kRate">—</div><div class="lbl">Avg Interest Rate</div></div>
+    <div class="kpi"><div class="val" id="kDefRate">—</div><div class="lbl">Default Rate %</div></div>
+    <div class="kpi"><div class="val" id="kNetLoss">—</div><div class="lbl">Realized Net Loss</div></div>
+  </section>
+
+  <!-- TAB 1: EXECUTIVE OVERVIEW (Matching Reference Dark Layout) -->
+  <div class="view-panel active" id="tab-overview">
+    <div class="grid-main">
+      <!-- Top-Left: Volume & Default Rate by Grade -->
+      <div class="card">
+        <div class="card-title">Default Rate % by Loan Grade (vs. Policy Cap)</div>
+        <div id="chartGradeTop"></div>
+      </div>
+
+      <!-- Center (Tall): Heat-Mapped Matrix Table -->
+      <div class="card span-2-rows">
+        <div class="card-title">Loan Grade &amp; Term Risk Matrix (Heat Map)</div>
+        <div style="overflow-x:auto;">
+          <table class="matrix" id="matrixTable"></table>
+        </div>
+      </div>
+
+      <!-- Top-Right: Default Rate by Loan Term -->
+      <div class="card">
+        <div class="card-title">Default Rate &amp; Avg Loan by Term</div>
+        <div id="chartTermTop"></div>
+      </div>
+
+      <!-- Bottom-Left: Default vs Non-Default Donut -->
+      <div class="card">
+        <div class="card-title">Finalized Loans: Default vs. Non-Default</div>
+        <div id="chartDonut"></div>
+      </div>
+
+      <!-- Bottom-Right: Annual Origination Volume & Count / Default Rate -->
+      <div class="card">
+        <div class="card-title">
+          Annual Volume &amp; Trend
+          <button class="mini-toggle active" id="tCount">Count</button>
+          <button class="mini-toggle" id="tDef">Default %</button>
+        </div>
+        <div id="chartYearBot"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: BORROWER RISK PROFILES -->
+  <div class="view-panel" id="tab-borrowers">
+    <div class="card">
+      <div class="card-title">Average Annual Income &amp; Average Loan Amount by Home Ownership</div>
+      <div id="chartHomeFull"></div>
+    </div>
+    <div class="sql-cards">
+      <div class="sql-card"><span class="q">SQL Q09 • FICO SCORE</span><h4>3× Default Separation</h4><p><b>FICO &lt; 670:</b> 26.42% default<br/><b>FICO 750+:</b> 9.36% default<br/>Avg Portfolio FICO: <b>700.3</b></p></div>
+      <div class="sql-card"><span class="q">SQL Q13 • DEBT-TO-INCOME</span><h4>High DTI Doubles Risk</h4><p><b>DTI &lt; 10%:</b> 15.04% default<br/><b>DTI 30%+:</b> 29.74% default<br/>Avg Portfolio DTI: <b>18.53%</b></p></div>
+      <div class="sql-card"><span class="q">SQL Q19 • COMPOSITE TIER</span><h4>Critical Risk = 41.03% PD</h4><p><b>FICO&lt;680 + DTI≥25 + Rate≥15%</b> defaults nearly <b>4×</b> more than Prime (<b>10.63%</b>).</p></div>
+    </div>
+  </div>
+
+  <!-- TAB 3: DETAILED SQL METRICS -->
+  <div class="view-panel" id="tab-details">
+    <div class="sql-cards">
+      <div class="sql-card"><span class="q">SQL Q01 • PORTFOLIO BASELINE</span><h4>$597.93M Originated</h4><p>39,978 cleaned loans across 2007–2018. Avg loan <b>$14,957</b>, avg income <b>$77,311</b>, avg interest rate <b>13.09%</b>.</p></div>
+      <div class="sql-card"><span class="q">SQL Q05 • POLICY COMPLIANCE</span><h4>Grades C–G Above Cap</h4><p>Default rate rises monotonically from <b>6.01% (A)</b> to <b>55.48% (G)</b>; only A &amp; B stay within target PD caps.</p></div>
+      <div class="sql-card"><span class="q">SQL Q04 • TERM IMPACT</span><h4>60-Month Risk = 2.03×</h4><p>60-month loans default at <b>32.86%</b> vs. <b>16.19%</b> for 36-month loans with higher balances ($20.0K avg default).</p></div>
+      <div class="sql-card"><span class="q">SQL Q11 • BASEL LGD</span><h4>89.04% Realized LGD</h4><p>Unsecured loan recoveries average just <b>10.96%</b>, leaving <b>$47.72M</b> in historical net losses.</p></div>
+      <div class="sql-card"><span class="q">SQL Q15 • HOUSING</span><h4>Renters Default Most</h4><p><b>RENT:</b> 23.93% ($64.2K avg income)<br/><b>OWN:</b> 19.88% ($69.9K)<br/><b>MORTGAGE:</b> 17.16% ($86.1K)</p></div>
+      <div class="sql-card"><span class="q">BASEL EL • FORWARD RESERVE</span><h4>$33.23M Expected Loss</h4><p>Across <b>16,155 active loans</b> ($168.0M unpaid EAD), calibrated PD model estimates <b>19.78% EL</b>.</p></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Complete Grade-by-Grade Portfolio &amp; Loss Table (Filtered)</div>
+      <div style="overflow-x:auto;"><table class="matrix" id="fullGradeTable"></table></div>
+    </div>
+  </div>
+</main>
+
+<div class="tooltip" id="tip"></div>
+
+<script>
+const CUBE = [{"y":2007,"g":"C","t":36,"h":"MORTGAGE","n":1,"vol":25000.0,"rate":10.91,"inc":73000.0,"fin":1,"def":1,"loss":14025.03},{"y":2007,"g":"C","t":36,"h":"OWN","n":1,"vol":1500.0,"rate":11.54,"inc":8000.0,"fin":1,"def":0,"loss":0.0},{"y":2007,"g":"C","t":36,"h":"RENT","n":4,"vol":42400.0,"rate":43.63,"inc":195500.0,"fin":4,"def":0,"loss":0.0},{"y":2007,"g":"D","t":36,"h":"OWN","n":1,"vol":15000.0,"rate":12.8,"inc":276000.0,"fin":1,"def":0,"loss":0.0},{"y":2007,"g":"D","t":36,"h":"RENT","n":2,"vol":7000.0,"rate":23.72,"inc":79000.0,"fin":2,"def":1,"loss":414.76},{"y":2007,"g":"E","t":36,"h":"RENT","n":2,"vol":16000.0,"rate":28.45,"inc":113000.0,"fin":2,"def":0,"loss":0.0},{"y":2007,"g":"F","t":36,"h":"MORTGAGE","n":1,"vol":6500.0,"rate":15.01,"inc":213000.0,"fin":1,"def":1,"loss":3611.47},{"y":2007,"g":"G","t":36,"h":"MORTGAGE","n":1,"vol":16225.0,"rate":17.54,"inc":54000.0,"fin":1,"def":1,"loss":6055.08},{"y":2008,"g":"A","t":36,"h":"MORTGAGE","n":6,"vol":42875.0,"rate":50.64,"inc":233500.0,"fin":6,"def":0,"loss":0.0},{"y":2008,"g":"A","t":36,"h":"OWN","n":1,"vol":2000.0,"rate":7.37,"inc":98000.0,"fin":1,"def":0,"loss":0.0},{"y":2008,"g":"A","t":36,"h":"RENT","n":5,"vol":37500.0,"rate":44.02,"inc":464000.0,"fin":5,"def":0,"loss":0.0},{"y":2008,"g":"B","t":36,"h":"MORTGAGE","n":5,"vol":63700.0,"rate":53.07,"inc":645604.0,"fin":5,"def":3,"loss":21623.37},{"y":2008,"g":"B","t":36,"h":"RENT","n":8,"vol":54150.0,"rate":76.81,"inc":308320.0,"fin":8,"def":2,"loss":6203.58},{"y":2008,"g":"C","t":36,"h":"MORTGAGE","n":5,"vol":18000.0,"rate":57.66,"inc":303540.0,"fin":5,"def":1,"loss":5284.27},{"y":2008,"g":"C","t":36,"h":"OWN","n":4,"vol":39500.0,"rate":50.57,"inc":215000.0,"fin":4,"def":0,"loss":0.0},{"y":2008,"g":"C","t":36,"h":"RENT","n":5,"vol":46150.0,"rate":57.91,"inc":284000.0,"fin":5,"def":2,"loss":15593.77},{"y":2008,"g":"D","t":36,"h":"MORTGAGE","n":4,"vol":34450.0,"rate":53.19,"inc":337803.0,"fin":4,"def":0,"loss":0.0},{"y":2008,"g":"D","t":36,"h":"RENT","n":7,"vol":54400.0,"rate":91.66,"inc":337936.0,"fin":7,"def":3,"loss":17741.01},{"y":2008,"g":"E","t":36,"h":"MORTGAGE","n":3,"vol":27500.0,"rate":43.07,"inc":190080.0,"fin":3,"def":1,"loss":1109.14},{"y":2008,"g":"E","t":36,"h":"RENT","n":2,"vol":14400.0,"rate":29.57,"inc":118000.0,"fin":2,"def":0,"loss":0.0},{"y":2008,"g":"F","t":36,"h":"MORTGAGE","n":2,"vol":25500.0,"rate":32.41,"inc":195000.0,"fin":2,"def":1,"loss":11478.23},{"y":2008,"g":"F","t":36,"h":"RENT","n":2,"vol":27000.0,"rate":33.61,"inc":281796.0,"fin":2,"def":0,"loss":0.0},{"y":2008,"g":"G","t":36,"h":"MORTGAGE","n":1,"vol":14725.0,"rate":18.04,"inc":82000.0,"fin":1,"def":0,"loss":0.0},{"y":2009,"g":"A","t":36,"h":"MORTGAGE","n":9,"vol":70150.0,"rate":78.69,"inc":500500.0,"fin":9,"def":1,"loss":4419.52},{"y":2009,"g":"A","t":36,"h":"OWN","n":3,"vol":34000.0,"rate":25.53,"inc":226000.0,"fin":3,"def":0,"loss":0.0},{"y":2009,"g":"A","t":36,"h":"RENT","n":8,"vol":48500.0,"rate":70.35,"inc":241492.0,"fin":8,"def":1,"loss":2498.29},{"y":2009,"g":"B","t":36,"h":"MORTGAGE","n":7,"vol":105500.0,"rate":83.32,"inc":549439.4,"fin":7,"def":1,"loss":10795.1},{"y":2009,"g":"B","t":36,"h":"RENT","n":11,"vol":85400.0,"rate":129.64,"inc":506326.0,"fin":11,"def":1,"loss":7626.81},{"y":2009,"g":"C","t":36,"h":"MORTGAGE","n":13,"vol":127675.0,"rate":173.51,"inc":1233048.62,"fin":13,"def":2,"loss":5485.32},{"y":2009,"g":"C","t":36,"h":"RENT","n":20,"vol":205500.0,"rate":267.24,"inc":1077594.0,"fin":20,"def":2,"loss":7723.08},{"y":2009,"g":"D","t":36,"h":"MORTGAGE","n":3,"vol":42000.0,"rate":43.77,"inc":167700.0,"fin":3,"def":2,"loss":3938.06},{"y":2009,"g":"D","t":36,"h":"OWN","n":3,"vol":8400.0,"rate":45.22,"inc":63000.0,"fin":3,"def":0,"loss":0.0},{"y":2009,"g":"D","t":36,"h":"RENT","n":9,"vol":119250.0,"rate":133.2,"inc":529503.5,"fin":9,"def":1,"loss":15450.96},{"y":2009,"g":"E","t":36,"h":"MORTGAGE","n":4,"vol":46300.0,"rate":66.03,"inc":414736.0,"fin":4,"def":0,"loss":0.0},{"y":2009,"g":"E","t":36,"h":"RENT","n":4,"vol":46000.0,"rate":66.75,"inc":237000.0,"fin":4,"def":1,"loss":4459.39},{"y":2009,"g":"F","t":36,"h":"MORTGAGE","n":1,"vol":15000.0,"rate":17.58,"inc":78000.0,"fin":1,"def":0,"loss":0.0},{"y":2009,"g":"F","t":36,"h":"OWN","n":1,"vol":20000.0,"rate":17.26,"inc":85000.0,"fin":1,"def":1,"loss":1195.93},{"y":2009,"g":"F","t":36,"h":"RENT","n":2,"vol":17500.0,"rate":36.68,"inc":134000.0,"fin":2,"def":1,"loss":13400.5},{"y":2009,"g":"G","t":36,"h":"MORTGAGE","n":2,"vol":12750.0,"rate":39.9,"inc":111000.0,"fin":2,"def":1,"loss":1413.9},{"y":2009,"g":"G","t":36,"h":"OWN","n":1,"vol":5000.0,"rate":19.47,"inc":10000.0,"fin":1,"def":0,"loss":0.0},{"y":2010,"g":"A","t":36,"h":"MORTGAGE","n":27,"vol":250700.0,"rate":191.7,"inc":1877504.0,"fin":27,"def":0,"loss":0.0},{"y":2010,"g":"A","t":36,"h":"OWN","n":3,"vol":16600.0,"rate":22.9,"inc":176000.0,"fin":3,"def":0,"loss":0.0},{"y":2010,"g":"A","t":36,"h":"RENT","n":21,"vol":184725.0,"rate":156.63,"inc":1262364.0,"fin":21,"def":0,"loss":0.0},{"y":2010,"g":"A","t":60,"h":"MORTGAGE","n":3,"vol":20400.0,"rate":22.3,"inc":182604.0,"fin":3,"def":0,"loss":0.0},{"y":2010,"g":"A","t":60,"h":"RENT","n":1,"vol":3000.0,"rate":7.88,"inc":32400.0,"fin":1,"def":0,"loss":0.0},{"y":2010,"g":"B","t":36,"h":"MORTGAGE","n":17,"vol":195750.0,"rate":180.02,"inc":1202500.0,"fin":17,"def":1,"loss":13601.67},{"y":2010,"g":"B","t":36,"h":"OWN","n":4,"vol":40550.0,"rate":40.32,"inc":255272.0,"fin":4,"def":0,"loss":0.0},{"y":2010,"g":"B","t":36,"h":"RENT","n":22,"vol":182200.0,"rate":235.77,"inc":1039345.0,"fin":22,"def":5,"loss":26695.69},{"y":2010,"g":"B","t":60,"h":"MORTGAGE","n":5,"vol":51000.0,"rate":53.73,"inc":428004.0,"fin":5,"def":0,"loss":0.0},{"y":2010,"g":"B","t":60,"h":"OWN","n":1,"vol":10000.0,"rate":11.86,"inc":52000.0,"fin":1,"def":1,"loss":7223.72},{"y":2010,"g":"B","t":60,"h":"RENT","n":7,"vol":66650.0,"rate":77.19,"inc":355856.0,"fin":7,"def":1,"loss":17039.82},{"y":2010,"g":"C","t":36,"h":"MORTGAGE","n":15,"vol":120550.0,"rate":202.39,"inc":1061380.0,"fin":15,"def":3,"loss":8689.27},{"y":2010,"g":"C","t":36,"h":"OWN","n":3,"vol":15000.0,"rate":39.31,"inc":97000.0,"fin":3,"def":1,"loss":7343.79},{"y":2010,"g":"C","t":36,"h":"RENT","n":26,"vol":225600.0,"rate":347.24,"inc":1391060.0,"fin":26,"def":6,"loss":38933.0},{"y":2010,"g":"C","t":60,"h":"MORTGAGE","n":7,"vol":131250.0,"rate":94.73,"inc":775000.0,"fin":7,"def":1,"loss":9560.84},{"y":2010,"g":"C","t":60,"h":"OWN","n":2,"vol":20250.0,"rate":27.96,"inc":83000.0,"fin":2,"def":1,"loss":6476.01},{"y":2010,"g":"C","t":60,"h":"RENT","n":5,"vol":45900.0,"rate":64.28,"inc":307404.0,"fin":5,"def":1,"loss":2541.7},{"y":2010,"g":"D","t":36,"h":"MORTGAGE","n":9,"vol":131250.0,"rate":135.99,"inc":1078968.8,"fin":9,"def":3,"loss":4839.78},{"y":2010,"g":"D","t":36,"h":"OWN","n":1,"vol":7000.0,"rate":14.59,"inc":35000.0,"fin":1,"def":0,"loss":0.0},{"y":2010,"g":"D","t":36,"h":"RENT","n":15,"vol":172775.0,"rate":229.12,"inc":786571.0,"fin":15,"def":4,"loss":47763.68},{"y":2010,"g":"D","t":60,"h":"MORTGAGE","n":6,"vol":58300.0,"rate":91.61,"inc":417892.2,"fin":6,"def":1,"loss":3720.31},{"y":2010,"g":"D","t":60,"h":"OWN","n":1,"vol":13000.0,"rate":16.32,"inc":36000.0,"fin":1,"def":1,"loss":4019.07},{"y":2010,"g":"E","t":36,"h":"MORTGAGE","n":4,"vol":33500.0,"rate":66.44,"inc":285004.0,"fin":4,"def":0,"loss":0.0},{"y":2010,"g":"E","t":36,"h":"RENT","n":1,"vol":7000.0,"rate":16.45,"inc":24000.0,"fin":1,"def":0,"loss":0.0},{"y":2010,"g":"E","t":60,"h":"MORTGAGE","n":8,"vol":129400.0,"rate":138.13,"inc":539749.0,"fin":8,"def":3,"loss":26407.83},{"y":2010,"g":"E","t":60,"h":"RENT","n":7,"vol":68500.0,"rate":118.35,"inc":320004.0,"fin":7,"def":2,"loss":10640.84},{"y":2010,"g":"F","t":36,"h":"MORTGAGE","n":1,"vol":25000.0,"rate":18.09,"inc":100000.0,"fin":1,"def":1,"loss":6550.34},{"y":2010,"g":"F","t":60,"h":"OWN","n":1,"vol":25000.0,"rate":18.3,"inc":60000.0,"fin":1,"def":0,"loss":0.0},{"y":2010,"g":"G","t":36,"h":"RENT","n":1,"vol":25000.0,"rate":21.64,"inc":203000.0,"fin":1,"def":1,"loss":13282.56},{"y":2011,"g":"A","t":36,"h":"MORTGAGE","n":51,"vol":442300.0,"rate":340.94,"inc":3664940.0,"fin":51,"def":1,"loss":3404.34},{"y":2011,"g":"A","t":36,"h":"OWN","n":6,"vol":40600.0,"rate":39.21,"inc":309925.0,"fin":6,"def":0,"loss":0.0},{"y":2011,"g":"A","t":36,"h":"RENT","n":36,"vol":260625.0,"rate":257.15,"inc":2177464.0,"fin":36,"def":4,"loss":13103.87},{"y":2011,"g":"A","t":60,"h":"MORTGAGE","n":4,"vol":35600.0,"rate":31.93,"inc":259400.0,"fin":4,"def":0,"loss":0.0},{"y":2011,"g":"B","t":36,"h":"MORTGAGE","n":39,"vol":439075.0,"rate":433.38,"inc":3202120.0,"fin":39,"def":2,"loss":10217.24},{"y":2011,"g":"B","t":36,"h":"OWN","n":10,"vol":90125.0,"rate":109.07,"inc":581590.45,"fin":10,"def":2,"loss":6542.11},{"y":2011,"g":"B","t":36,"h":"RENT","n":53,"vol":418625.0,"rate":592.58,"inc":2784947.92,"fin":53,"def":5,"loss":19624.91},{"y":2011,"g":"B","t":60,"h":"MORTGAGE","n":25,"vol":469900.0,"rate":282.96,"inc":2257417.0,"fin":25,"def":4,"loss":30842.72},{"y":2011,"g":"B","t":60,"h":"OWN","n":4,"vol":24000.0,"rate":43.41,"inc":207176.0,"fin":4,"def":1,"loss":1079.9},{"y":2011,"g":"B","t":60,"h":"RENT","n":12,"vol":190725.0,"rate":135.36,"inc":702992.0,"fin":12,"def":2,"loss":18839.61},{"y":2011,"g":"C","t":36,"h":"MORTGAGE","n":16,"vol":168800.0,"rate":222.29,"inc":1230375.0,"fin":16,"def":2,"loss":4226.44},{"y":2011,"g":"C","t":36,"h":"OWN","n":4,"vol":33500.0,"rate":54.31,"inc":265460.8,"fin":4,"def":0,"loss":0.0},{"y":2011,"g":"C","t":36,"h":"RENT","n":27,"vol":246950.0,"rate":376.43,"inc":1420392.0,"fin":27,"def":6,"loss":37099.78},{"y":2011,"g":"C","t":60,"h":"MORTGAGE","n":16,"vol":270925.0,"rate":222.02,"inc":1119500.0,"fin":16,"def":5,"loss":44110.23},{"y":2011,"g":"C","t":60,"h":"OWN","n":3,"vol":71500.0,"rate":41.13,"inc":305004.0,"fin":3,"def":0,"loss":0.0},{"y":2011,"g":"C","t":60,"h":"RENT","n":11,"vol":141475.0,"rate":154.31,"inc":831400.0,"fin":11,"def":3,"loss":17754.15},{"y":2011,"g":"D","t":36,"h":"MORTGAGE","n":8,"vol":94600.0,"rate":130.3,"inc":581000.0,"fin":8,"def":2,"loss":11154.24},{"y":2011,"g":"D","t":36,"h":"RENT","n":14,"vol":104450.0,"rate":229.65,"inc":954926.08,"fin":14,"def":1,"loss":1199.31},{"y":2011,"g":"D","t":60,"h":"MORTGAGE","n":7,"vol":114475.0,"rate":112.54,"inc":490818.0,"fin":7,"def":2,"loss":16463.81},{"y":2011,"g":"D","t":60,"h":"OWN","n":3,"vol":45200.0,"rate":50.63,"inc":167640.0,"fin":3,"def":1,"loss":17121.21},{"y":2011,"g":"D","t":60,"h":"RENT","n":15,"vol":203725.0,"rate":243.39,"inc":946108.0,"fin":15,"def":2,"loss":32708.32},{"y":2011,"g":"E","t":36,"h":"RENT","n":2,"vol":33000.0,"rate":35.19,"inc":180000.0,"fin":2,"def":0,"loss":0.0},{"y":2011,"g":"E","t":60,"h":"MORTGAGE","n":16,"vol":333275.0,"rate":294.74,"inc":1512262.0,"fin":16,"def":6,"loss":75856.26},{"y":2011,"g":"E","t":60,"h":"OWN","n":3,"vol":75000.0,"rate":57.84,"inc":384000.0,"fin":3,"def":1,"loss":17197.91},{"y":2011,"g":"E","t":60,"h":"RENT","n":7,"vol":129400.0,"rate":128.99,"inc":533004.0,"fin":7,"def":1,"loss":12240.89},{"y":2011,"g":"F","t":60,"h":"MORTGAGE","n":7,"vol":142775.0,"rate":143.0,"inc":435499.0,"fin":7,"def":2,"loss":32284.65},{"y":2011,"g":"F","t":60,"h":"RENT","n":4,"vol":74500.0,"rate":77.42,"inc":222929.0,"fin":4,"def":1,"loss":15678.78},{"y":2011,"g":"G","t":60,"h":"MORTGAGE","n":4,"vol":85725.0,"rate":88.46,"inc":369520.0,"fin":4,"def":1,"loss":17868.66},{"y":2012,"g":"A","t":36,"h":"MORTGAGE","n":97,"vol":1089175.0,"rate":713.64,"inc":7062797.0,"fin":97,"def":5,"loss":28089.4},{"y":2012,"g":"A","t":36,"h":"OWN","n":9,"vol":96800.0,"rate":67.55,"inc":458200.0,"fin":9,"def":2,"loss":6469.71},{"y":2012,"g":"A","t":36,"h":"RENT","n":78,"vol":846725.0,"rate":595.98,"inc":4465136.42,"fin":78,"def":6,"loss":40929.66},{"y":2012,"g":"A","t":60,"h":"MORTGAGE","n":3,"vol":41800.0,"rate":24.7,"inc":313400.0,"fin":3,"def":0,"loss":0.0},{"y":2012,"g":"A","t":60,"h":"OWN","n":1,"vol":19600.0,"rate":8.9,"inc":92000.0,"fin":1,"def":0,"loss":0.0},{"y":2012,"g":"B","t":36,"h":"MORTGAGE","n":128,"vol":1449900.0,"rate":1527.57,"inc":9437709.41,"fin":128,"def":15,"loss":51304.58},{"y":2012,"g":"B","t":36,"h":"OWN","n":24,"vol":231475.0,"rate":298.4,"inc":1261220.8,"fin":24,"def":5,"loss":33091.82},{"y":2012,"g":"B","t":36,"h":"RENT","n":140,"vol":1380275.0,"rate":1664.46,"inc":7314187.1,"fin":140,"def":18,"loss":87386.42},{"y":2012,"g":"B","t":60,"h":"MORTGAGE","n":14,"vol":257550.0,"rate":166.93,"inc":1240000.0,"fin":14,"def":1,"loss":4492.17},{"y":2012,"g":"B","t":60,"h":"OWN","n":2,"vol":37300.0,"rate":21.88,"inc":124860.0,"fin":2,"def":2,"loss":11101.85},{"y":2012,"g":"B","t":60,"h":"RENT","n":10,"vol":172200.0,"rate":126.16,"inc":550279.0,"fin":10,"def":1,"loss":17331.77},{"y":2012,"g":"C","t":36,"h":"MORTGAGE","n":67,"vol":906575.0,"rate":1027.16,"inc":5247086.0,"fin":67,"def":12,"loss":73765.44},{"y":2012,"g":"C","t":36,"h":"OTHER","n":2,"vol":31000.0,"rate":29.64,"inc":97000.0,"fin":2,"def":0,"loss":0.0},{"y":2012,"g":"C","t":36,"h":"OWN","n":16,"vol":147175.0,"rate":241.93,"inc":704379.0,"fin":16,"def":2,"loss":9103.93},{"y":2012,"g":"C","t":36,"h":"RENT","n":83,"vol":829325.0,"rate":1254.75,"inc":4686584.0,"fin":83,"def":14,"loss":89344.94},{"y":2012,"g":"C","t":60,"h":"MORTGAGE","n":20,"vol":432700.0,"rate":311.34,"inc":2246110.0,"fin":20,"def":3,"loss":46183.01},{"y":2012,"g":"C","t":60,"h":"OWN","n":2,"vol":38000.0,"rate":31.6,"inc":128000.0,"fin":2,"def":1,"loss":12704.69},{"y":2012,"g":"C","t":60,"h":"RENT","n":15,"vol":281925.0,"rate":226.75,"inc":1027539.0,"fin":15,"def":4,"loss":51423.34},{"y":2012,"g":"D","t":36,"h":"MORTGAGE","n":41,"vol":628675.0,"rate":739.77,"inc":3374237.0,"fin":41,"def":6,"loss":50249.11},{"y":2012,"g":"D","t":36,"h":"OWN","n":11,"vol":133525.0,"rate":195.69,"inc":605150.4,"fin":11,"def":3,"loss":16943.25},{"y":2012,"g":"D","t":36,"h":"RENT","n":40,"vol":396575.0,"rate":734.18,"inc":2250880.6,"fin":40,"def":8,"loss":44901.02},{"y":2012,"g":"D","t":60,"h":"MORTGAGE","n":17,"vol":381325.0,"rate":322.79,"inc":1545629.0,"fin":17,"def":1,"loss":13737.05},{"y":2012,"g":"D","t":60,"h":"OWN","n":1,"vol":18000.0,"rate":19.22,"inc":90000.0,"fin":1,"def":0,"loss":0.0},{"y":2012,"g":"D","t":60,"h":"RENT","n":13,"vol":254875.0,"rate":244.39,"inc":871500.0,"fin":13,"def":9,"loss":117381.42},{"y":2012,"g":"E","t":36,"h":"MORTGAGE","n":5,"vol":85900.0,"rate":102.97,"inc":449000.0,"fin":5,"def":1,"loss":9845.97},{"y":2012,"g":"E","t":36,"h":"RENT","n":6,"vol":93075.0,"rate":126.95,"inc":549300.0,"fin":6,"def":3,"loss":34581.44},{"y":2012,"g":"E","t":60,"h":"MORTGAGE","n":29,"vol":635275.0,"rate":617.78,"inc":2616705.0,"fin":29,"def":8,"loss":95521.58},{"y":2012,"g":"E","t":60,"h":"OWN","n":1,"vol":3500.0,"rate":20.5,"inc":34000.0,"fin":1,"def":1,"loss":1927.05},{"y":2012,"g":"E","t":60,"h":"RENT","n":19,"vol":368875.0,"rate":396.41,"inc":1455433.6,"fin":19,"def":8,"loss":114618.09},{"y":2012,"g":"F","t":36,"h":"MORTGAGE","n":2,"vol":60600.0,"rate":45.73,"inc":205000.0,"fin":2,"def":0,"loss":0.0},{"y":2012,"g":"F","t":60,"h":"MORTGAGE","n":15,"vol":338900.0,"rate":345.39,"inc":1324000.0,"fin":15,"def":4,"loss":47289.71},{"y":2012,"g":"F","t":60,"h":"OWN","n":2,"vol":56000.0,"rate":44.17,"inc":200000.0,"fin":2,"def":2,"loss":38415.41},{"y":2012,"g":"F","t":60,"h":"RENT","n":3,"vol":84000.0,"rate":67.78,"inc":291350.68,"fin":3,"def":1,"loss":8622.41},{"y":2012,"g":"G","t":36,"h":"RENT","n":1,"vol":16000.0,"rate":24.2,"inc":80000.0,"fin":1,"def":1,"loss":5596.13},{"y":2012,"g":"G","t":60,"h":"MORTGAGE","n":1,"vol":24575.0,"rate":24.83,"inc":62000.0,"fin":1,"def":0,"loss":0.0},{"y":2012,"g":"G","t":60,"h":"RENT","n":1,"vol":27300.0,"rate":24.83,"inc":124650.0,"fin":1,"def":1,"loss":25282.6},{"y":2013,"g":"A","t":36,"h":"MORTGAGE","n":232,"vol":3531375.0,"rate":1758.61,"inc":21628163.28,"fin":232,"def":8,"loss":85991.8},{"y":2013,"g":"A","t":36,"h":"OWN","n":22,"vol":284250.0,"rate":170.51,"inc":1843532.0,"fin":22,"def":2,"loss":12680.76},{"y":2013,"g":"A","t":36,"h":"RENT","n":77,"vol":1018250.0,"rate":603.88,"inc":5462733.0,"fin":77,"def":3,"loss":26451.71},{"y":2013,"g":"A","t":60,"h":"MORTGAGE","n":6,"vol":113950.0,"rate":53.4,"inc":623500.0,"fin":6,"def":0,"loss":0.0},{"y":2013,"g":"A","t":60,"h":"OWN","n":1,"vol":16000.0,"rate":8.9,"inc":90000.0,"fin":1,"def":0,"loss":0.0},{"y":2013,"g":"B","t":36,"h":"MORTGAGE","n":434,"vol":6113350.0,"rate":5112.29,"inc":33977488.33,"fin":434,"def":40,"loss":248020.61},{"y":2013,"g":"B","t":36,"h":"OWN","n":62,"vol":707225.0,"rate":735.55,"inc":3699385.92,"fin":62,"def":7,"loss":48108.46},{"y":2013,"g":"B","t":36,"h":"RENT","n":269,"vol":3046925.0,"rate":3221.49,"inc":16757131.91,"fin":269,"def":23,"loss":142912.17},{"y":2013,"g":"B","t":60,"h":"MORTGAGE","n":45,"vol":922525.0,"rate":552.22,"inc":3622975.0,"fin":45,"def":6,"loss":68267.53},{"y":2013,"g":"B","t":60,"h":"OWN","n":5,"vol":95000.0,"rate":58.85,"inc":475000.0,"fin":5,"def":0,"loss":0.0},{"y":2013,"g":"B","t":60,"h":"RENT","n":12,"vol":235275.0,"rate":147.94,"inc":1118600.0,"fin":12,"def":0,"loss":0.0},{"y":2013,"g":"C","t":36,"h":"MORTGAGE","n":182,"vol":2536625.0,"rate":2779.82,"inc":14450834.44,"fin":182,"def":24,"loss":219998.08},{"y":2013,"g":"C","t":36,"h":"OWN","n":36,"vol":367025.0,"rate":554.85,"inc":1893027.0,"fin":36,"def":5,"loss":23619.73},{"y":2013,"g":"C","t":36,"h":"RENT","n":220,"vol":2480075.0,"rate":3406.64,"inc":12992409.59,"fin":220,"def":34,"loss":198865.11},{"y":2013,"g":"C","t":60,"h":"MORTGAGE","n":186,"vol":3938175.0,"rate":2954.56,"inc":14488994.77,"fin":186,"def":44,"loss":516393.22},{"y":2013,"g":"C","t":60,"h":"OWN","n":23,"vol":433575.0,"rate":372.64,"inc":1602213.0,"fin":22,"def":5,"loss":45810.53},{"y":2013,"g":"C","t":60,"h":"RENT","n":60,"vol":1154350.0,"rate":972.15,"inc":3827923.0,"fin":60,"def":15,"loss":174332.81},{"y":2013,"g":"D","t":36,"h":"MORTGAGE","n":98,"vol":1139175.0,"rate":1831.99,"inc":7313662.0,"fin":98,"def":18,"loss":105249.24},{"y":2013,"g":"D","t":36,"h":"OWN","n":21,"vol":209550.0,"rate":392.58,"inc":983203.0,"fin":21,"def":5,"loss":21416.62},{"y":2013,"g":"D","t":36,"h":"RENT","n":136,"vol":1407175.0,"rate":2540.68,"inc":7451254.0,"fin":136,"def":32,"loss":158573.65},{"y":2013,"g":"D","t":60,"h":"MORTGAGE","n":60,"vol":1290650.0,"rate":1115.0,"inc":5245028.7,"fin":60,"def":16,"loss":215982.76},{"y":2013,"g":"D","t":60,"h":"OWN","n":10,"vol":192575.0,"rate":182.44,"inc":790000.0,"fin":10,"def":2,"loss":32798.02},{"y":2013,"g":"D","t":60,"h":"RENT","n":36,"vol":740675.0,"rate":685.65,"inc":2402574.0,"fin":36,"def":11,"loss":137297.75},{"y":2013,"g":"E","t":36,"h":"MORTGAGE","n":24,"vol":287600.0,"rate":523.81,"inc":1958552.0,"fin":24,"def":3,"loss":36428.41},{"y":2013,"g":"E","t":36,"h":"OWN","n":5,"vol":62375.0,"rate":107.74,"inc":298116.0,"fin":5,"def":1,"loss":18168.01},{"y":2013,"g":"E","t":36,"h":"RENT","n":33,"vol":300300.0,"rate":721.58,"inc":2065170.6,"fin":33,"def":6,"loss":35111.54},{"y":2013,"g":"E","t":60,"h":"MORTGAGE","n":68,"vol":1516850.0,"rate":1475.64,"inc":5788102.2,"fin":68,"def":13,"loss":194817.55},{"y":2013,"g":"E","t":60,"h":"OWN","n":12,"vol":226825.0,"rate":266.16,"inc":839952.0,"fin":12,"def":3,"loss":43759.17},{"y":2013,"g":"E","t":60,"h":"RENT","n":32,"vol":635750.0,"rate":694.26,"inc":2112690.94,"fin":32,"def":8,"loss":96919.45},{"y":2013,"g":"F","t":36,"h":"MORTGAGE","n":3,"vol":18550.0,"rate":71.9,"inc":284000.0,"fin":3,"def":0,"loss":0.0},{"y":2013,"g":"F","t":36,"h":"OWN","n":2,"vol":20125.0,"rate":48.69,"inc":58000.0,"fin":2,"def":1,"loss":9217.53},{"y":2013,"g":"F","t":36,"h":"RENT","n":8,"vol":45375.0,"rate":189.7,"inc":291553.0,"fin":8,"def":2,"loss":3575.5},{"y":2013,"g":"F","t":60,"h":"MORTGAGE","n":23,"vol":468550.0,"rate":553.07,"inc":1784948.0,"fin":23,"def":9,"loss":107279.52},{"y":2013,"g":"F","t":60,"h":"OWN","n":5,"vol":146875.0,"rate":120.0,"inc":474000.0,"fin":5,"def":2,"loss":41294.15},{"y":2013,"g":"F","t":60,"h":"RENT","n":30,"vol":485400.0,"rate":724.88,"inc":1950669.0,"fin":30,"def":16,"loss":167965.27},{"y":2013,"g":"G","t":60,"h":"MORTGAGE","n":4,"vol":100600.0,"rate":102.55,"inc":400000.0,"fin":4,"def":2,"loss":35265.36},{"y":2013,"g":"G","t":60,"h":"OWN","n":2,"vol":55000.0,"rate":50.53,"inc":315000.0,"fin":2,"def":1,"loss":13393.39},{"y":2013,"g":"G","t":60,"h":"RENT","n":6,"vol":124125.0,"rate":153.47,"inc":392800.0,"fin":6,"def":1,"loss":13008.21},{"y":2014,"g":"A","t":36,"h":"MORTGAGE","n":343,"vol":5509500.0,"rate":2524.95,"inc":34387746.0,"fin":343,"def":13,"loss":76618.62},{"y":2014,"g":"A","t":36,"h":"OWN","n":75,"vol":1006400.0,"rate":574.06,"inc":6328147.0,"fin":75,"def":4,"loss":13011.4},{"y":2014,"g":"A","t":36,"h":"RENT","n":226,"vol":2990025.0,"rate":1718.64,"inc":16445742.11,"fin":226,"def":18,"loss":119643.75},{"y":2014,"g":"A","t":60,"h":"MORTGAGE","n":9,"vol":171300.0,"rate":75.51,"inc":870576.0,"fin":7,"def":0,"loss":0.0},{"y":2014,"g":"A","t":60,"h":"OWN","n":1,"vol":10000.0,"rate":8.39,"inc":60000.0,"fin":0,"def":0,"loss":0.0},{"y":2014,"g":"B","t":36,"h":"MORTGAGE","n":517,"vol":7295150.0,"rate":5751.9,"inc":43931773.95,"fin":517,"def":50,"loss":290022.1},{"y":2014,"g":"B","t":36,"h":"OWN","n":97,"vol":1182700.0,"rate":1089.42,"inc":5802952.94,"fin":97,"def":12,"loss":78776.44},{"y":2014,"g":"B","t":36,"h":"RENT","n":405,"vol":4681400.0,"rate":4539.31,"inc":26009333.35,"fin":405,"def":56,"loss":309218.5},{"y":2014,"g":"B","t":60,"h":"MORTGAGE","n":79,"vol":1597525.0,"rate":900.02,"inc":7111020.0,"fin":54,"def":6,"loss":74020.05},{"y":2014,"g":"B","t":60,"h":"OWN","n":14,"vol":289900.0,"rate":154.65,"inc":1177000.0,"fin":8,"def":1,"loss":13697.19},{"y":2014,"g":"B","t":60,"h":"RENT","n":30,"vol":573150.0,"rate":340.63,"inc":2259787.6,"fin":19,"def":3,"loss":31286.78},{"y":2014,"g":"C","t":36,"h":"MORTGAGE","n":330,"vol":4199325.0,"rate":4636.79,"inc":26496105.08,"fin":330,"def":51,"loss":305127.82},{"y":2014,"g":"C","t":36,"h":"OWN","n":80,"vol":908325.0,"rate":1132.04,"inc":4701298.48,"fin":80,"def":13,"loss":65765.91},{"y":2014,"g":"C","t":36,"h":"RENT","n":354,"vol":3910050.0,"rate":4970.58,"inc":21322308.93,"fin":354,"def":74,"loss":366831.11},{"y":2014,"g":"C","t":60,"h":"MORTGAGE","n":257,"vol":5110075.0,"rate":3696.65,"inc":24138371.67,"fin":219,"def":50,"loss":592221.32},{"y":2014,"g":"C","t":60,"h":"OWN","n":30,"vol":587675.0,"rate":423.6,"inc":2161633.0,"fin":24,"def":4,"loss":29865.23},{"y":2014,"g":"C","t":60,"h":"RENT","n":110,"vol":1877625.0,"rate":1585.61,"inc":7970007.74,"fin":86,"def":26,"loss":253441.98},{"y":2014,"g":"D","t":36,"h":"MORTGAGE","n":144,"vol":1878675.0,"rate":2437.75,"inc":11186464.0,"fin":144,"def":24,"loss":138679.44},{"y":2014,"g":"D","t":36,"h":"OWN","n":33,"vol":267475.0,"rate":561.59,"inc":1311432.64,"fin":33,"def":9,"loss":39103.54},{"y":2014,"g":"D","t":36,"h":"RENT","n":173,"vol":1746450.0,"rate":2961.51,"inc":8898638.84,"fin":173,"def":55,"loss":348270.92},{"y":2014,"g":"D","t":60,"h":"MORTGAGE","n":238,"vol":5000525.0,"rate":4114.63,"inc":19960616.61,"fin":206,"def":51,"loss":692358.42},{"y":2014,"g":"D","t":60,"h":"OWN","n":43,"vol":949350.0,"rate":740.38,"inc":3451605.0,"fin":33,"def":10,"loss":122637.07},{"y":2014,"g":"D","t":60,"h":"RENT","n":145,"vol":2725275.0,"rate":2486.16,"inc":9892575.8,"fin":122,"def":55,"loss":540147.5},{"y":2014,"g":"E","t":36,"h":"MORTGAGE","n":52,"vol":689425.0,"rate":1043.01,"inc":4163455.64,"fin":52,"def":12,"loss":111888.42},{"y":2014,"g":"E","t":36,"h":"OWN","n":16,"vol":152150.0,"rate":325.84,"inc":671376.0,"fin":16,"def":4,"loss":22067.45},{"y":2014,"g":"E","t":36,"h":"RENT","n":65,"vol":607150.0,"rate":1317.37,"inc":3515974.04,"fin":65,"def":19,"loss":112097.85},{"y":2014,"g":"E","t":60,"h":"MORTGAGE","n":140,"vol":3014425.0,"rate":2858.69,"inc":10629024.23,"fin":124,"def":45,"loss":663436.9},{"y":2014,"g":"E","t":60,"h":"OWN","n":24,"vol":414225.0,"rate":499.16,"inc":1527764.0,"fin":21,"def":10,"loss":117667.4},{"y":2014,"g":"E","t":60,"h":"RENT","n":84,"vol":1607325.0,"rate":1713.37,"inc":6279470.17,"fin":70,"def":32,"loss":378886.61},{"y":2014,"g":"F","t":36,"h":"MORTGAGE","n":13,"vol":157225.0,"rate":316.24,"inc":887756.0,"fin":13,"def":5,"loss":45660.82},{"y":2014,"g":"F","t":36,"h":"OWN","n":3,"vol":9250.0,"rate":71.36,"inc":127000.0,"fin":3,"def":1,"loss":1152.11},{"y":2014,"g":"F","t":36,"h":"RENT","n":19,"vol":139300.0,"rate":456.22,"inc":950020.0,"fin":19,"def":6,"loss":35455.65},{"y":2014,"g":"F","t":60,"h":"MORTGAGE","n":34,"vol":720950.0,"rate":826.3,"inc":2772891.12,"fin":33,"def":11,"loss":174578.67},{"y":2014,"g":"F","t":60,"h":"OWN","n":7,"vol":159975.0,"rate":169.01,"inc":514000.0,"fin":6,"def":2,"loss":16457.58},{"y":2014,"g":"F","t":60,"h":"RENT","n":24,"vol":411225.0,"rate":588.75,"inc":1351763.0,"fin":22,"def":12,"loss":170516.61},{"y":2014,"g":"G","t":36,"h":"RENT","n":4,"vol":85400.0,"rate":103.51,"inc":238400.0,"fin":4,"def":4,"loss":20935.67},{"y":2014,"g":"G","t":60,"h":"MORTGAGE","n":15,"vol":328600.0,"rate":388.03,"inc":1197119.0,"fin":13,"def":7,"loss":97928.64},{"y":2014,"g":"G","t":60,"h":"OWN","n":1,"vol":15550.0,"rate":25.8,"inc":55000.0,"fin":1,"def":1,"loss":12281.25},{"y":2014,"g":"G","t":60,"h":"RENT","n":3,"vol":74350.0,"rate":77.68,"inc":284805.0,"fin":3,"def":1,"loss":26146.12},{"y":2015,"g":"A","t":36,"h":"MORTGAGE","n":672,"vol":10380225.0,"rate":4607.93,"inc":68487606.05,"fin":672,"def":43,"loss":323466.02},{"y":2015,"g":"A","t":36,"h":"OWN","n":134,"vol":1720950.0,"rate":930.05,"inc":10060188.44,"fin":133,"def":6,"loss":21832.31},{"y":2015,"g":"A","t":36,"h":"RENT","n":408,"vol":5392350.0,"rate":2853.52,"inc":32625586.78,"fin":408,"def":38,"loss":207814.74},{"y":2015,"g":"A","t":60,"h":"MORTGAGE","n":45,"vol":921200.0,"rate":352.15,"inc":5310497.0,"fin":29,"def":1,"loss":12046.76},{"y":2015,"g":"A","t":60,"h":"OWN","n":9,"vol":165800.0,"rate":70.35,"inc":933240.0,"fin":6,"def":0,"loss":0.0},{"y":2015,"g":"A","t":60,"h":"RENT","n":8,"vol":118200.0,"rate":61.88,"inc":721790.0,"fin":4,"def":1,"loss":5355.93},{"y":2015,"g":"B","t":36,"h":"MORTGAGE","n":705,"vol":9793500.0,"rate":7004.82,"inc":63360144.68,"fin":705,"def":82,"loss":523215.03},{"y":2015,"g":"B","t":36,"h":"OWN","n":191,"vol":2514700.0,"rate":1916.22,"inc":13458701.4,"fin":191,"def":21,"loss":137329.53},{"y":2015,"g":"B","t":36,"h":"RENT","n":709,"vol":7781875.0,"rate":7119.94,"inc":44837394.02,"fin":708,"def":82,"loss":418570.53},{"y":2015,"g":"B","t":60,"h":"MORTGAGE","n":302,"vol":6449550.0,"rate":3088.75,"inc":28261606.08,"fin":186,"def":31,"loss":417782.66},{"y":2015,"g":"B","t":60,"h":"OWN","n":48,"vol":1028275.0,"rate":473.73,"inc":4700613.0,"fin":26,"def":6,"loss":78179.39},{"y":2015,"g":"B","t":60,"h":"RENT","n":105,"vol":1988100.0,"rate":1076.47,"inc":8306071.0,"fin":56,"def":19,"loss":220777.75},{"y":2015,"g":"C","t":36,"h":"MORTGAGE","n":582,"vol":7599475.0,"rate":7707.67,"inc":44618662.57,"fin":582,"def":95,"loss":633291.52},{"y":2015,"g":"C","t":36,"h":"OWN","n":155,"vol":1850850.0,"rate":2068.14,"inc":9261637.8,"fin":155,"def":29,"loss":147756.06},{"y":2015,"g":"C","t":36,"h":"RENT","n":669,"vol":6988500.0,"rate":8820.38,"inc":39711459.24,"fin":669,"def":136,"loss":887451.24},{"y":2015,"g":"C","t":60,"h":"MORTGAGE","n":441,"vol":9305000.0,"rate":5863.0,"inc":39230087.54,"fin":272,"def":64,"loss":770966.93},{"y":2015,"g":"C","t":60,"h":"OWN","n":76,"vol":1553925.0,"rate":1016.12,"inc":6474368.04,"fin":43,"def":16,"loss":191203.21},{"y":2015,"g":"C","t":60,"h":"RENT","n":257,"vol":4640600.0,"rate":3440.4,"inc":19351774.36,"fin":147,"def":55,"loss":574367.73},{"y":2015,"g":"D","t":36,"h":"MORTGAGE","n":210,"vol":3153325.0,"rate":3506.17,"inc":17572316.29,"fin":209,"def":49,"loss":421053.9},{"y":2015,"g":"D","t":36,"h":"OWN","n":59,"vol":656200.0,"rate":993.14,"inc":2944573.0,"fin":59,"def":19,"loss":127143.68},{"y":2015,"g":"D","t":36,"h":"RENT","n":282,"vol":2932900.0,"rate":4718.78,"inc":14531113.23,"fin":282,"def":81,"loss":578517.69},{"y":2015,"g":"D","t":60,"h":"MORTGAGE","n":264,"vol":5566575.0,"rate":4412.83,"inc":21784390.0,"fin":187,"def":67,"loss":978382.76},{"y":2015,"g":"D","t":60,"h":"OWN","n":51,"vol":994900.0,"rate":851.85,"inc":3468845.6,"fin":39,"def":12,"loss":147293.15},{"y":2015,"g":"D","t":60,"h":"RENT","n":178,"vol":3302500.0,"rate":3018.74,"inc":11635959.89,"fin":123,"def":60,"loss":702258.7},{"y":2015,"g":"E","t":36,"h":"MORTGAGE","n":62,"vol":908400.0,"rate":1191.33,"inc":4373882.4,"fin":62,"def":20,"loss":201147.14},{"y":2015,"g":"E","t":36,"h":"OWN","n":16,"vol":195250.0,"rate":305.62,"inc":909706.0,"fin":16,"def":5,"loss":20245.02},{"y":2015,"g":"E","t":36,"h":"RENT","n":82,"vol":1033475.0,"rate":1567.01,"inc":4877476.5,"fin":81,"def":24,"loss":209285.57},{"y":2015,"g":"E","t":60,"h":"MORTGAGE","n":197,"vol":4191550.0,"rate":3820.92,"inc":15694991.56,"fin":147,"def":69,"loss":968774.93},{"y":2015,"g":"E","t":60,"h":"OWN","n":37,"vol":714400.0,"rate":719.32,"inc":2356715.6,"fin":25,"def":15,"loss":202183.92},{"y":2015,"g":"E","t":60,"h":"RENT","n":196,"vol":3849275.0,"rate":3795.89,"inc":13191920.57,"fin":148,"def":82,"loss":1133687.94},{"y":2015,"g":"F","t":36,"h":"MORTGAGE","n":6,"vol":89175.0,"rate":142.22,"inc":346760.0,"fin":6,"def":3,"loss":12580.64},{"y":2015,"g":"F","t":36,"h":"OWN","n":3,"vol":34725.0,"rate":73.48,"inc":87656.0,"fin":3,"def":2,"loss":29300.28},{"y":2015,"g":"F","t":36,"h":"RENT","n":13,"vol":131700.0,"rate":308.48,"inc":608119.44,"fin":13,"def":5,"loss":36305.05},{"y":2015,"g":"F","t":60,"h":"MORTGAGE","n":58,"vol":1311450.0,"rate":1378.66,"inc":4746439.19,"fin":47,"def":20,"loss":336335.22},{"y":2015,"g":"F","t":60,"h":"OWN","n":17,"vol":426600.0,"rate":393.92,"inc":1355500.0,"fin":16,"def":4,"loss":45790.54},{"y":2015,"g":"F","t":60,"h":"RENT","n":57,"vol":1167850.0,"rate":1345.98,"inc":3836245.0,"fin":47,"def":24,"loss":407631.95},{"y":2015,"g":"G","t":36,"h":"OWN","n":2,"vol":17575.0,"rate":54.62,"inc":95000.0,"fin":2,"def":2,"loss":11438.04},{"y":2015,"g":"G","t":36,"h":"RENT","n":5,"vol":33050.0,"rate":136.19,"inc":153520.0,"fin":5,"def":4,"loss":14085.27},{"y":2015,"g":"G","t":60,"h":"MORTGAGE","n":19,"vol":491525.0,"rate":513.66,"inc":1768036.0,"fin":18,"def":11,"loss":234675.8},{"y":2015,"g":"G","t":60,"h":"OWN","n":2,"vol":49200.0,"rate":53.11,"inc":147600.0,"fin":2,"def":1,"loss":27845.7},{"y":2015,"g":"G","t":60,"h":"RENT","n":14,"vol":245750.0,"rate":376.88,"inc":764330.67,"fin":10,"def":7,"loss":98209.54},{"y":2016,"g":"A","t":36,"h":"MORTGAGE","n":656,"vol":9713425.0,"rate":4440.04,"inc":67353126.08,"fin":467,"def":26,"loss":174466.55},{"y":2016,"g":"A","t":36,"h":"OWN","n":144,"vol":1990100.0,"rate":976.2,"inc":12020141.35,"fin":101,"def":6,"loss":36535.88},{"y":2016,"g":"A","t":36,"h":"RENT","n":331,"vol":3920525.0,"rate":2289.08,"inc":24980299.0,"fin":246,"def":17,"loss":90240.31},{"y":2016,"g":"A","t":60,"h":"MORTGAGE","n":58,"vol":1175425.0,"rate":445.42,"inc":6949635.2,"fin":29,"def":3,"loss":40156.28},{"y":2016,"g":"A","t":60,"h":"OWN","n":7,"vol":122000.0,"rate":53.95,"inc":625000.0,"fin":3,"def":0,"loss":0.0},{"y":2016,"g":"A","t":60,"h":"RENT","n":20,"vol":366425.0,"rate":152.17,"inc":2025500.0,"fin":8,"def":4,"loss":45463.21},{"y":2016,"g":"B","t":36,"h":"MORTGAGE","n":926,"vol":12013500.0,"rate":9441.91,"inc":78650016.99,"fin":642,"def":75,"loss":512235.58},{"y":2016,"g":"B","t":36,"h":"OWN","n":256,"vol":3173425.0,"rate":2635.41,"inc":18906730.24,"fin":171,"def":26,"loss":155251.13},{"y":2016,"g":"B","t":36,"h":"RENT","n":813,"vol":8658350.0,"rate":8429.34,"inc":52997102.91,"fin":545,"def":105,"loss":576423.06},{"y":2016,"g":"B","t":60,"h":"MORTGAGE","n":224,"vol":4972925.0,"rate":2281.97,"inc":23602128.18,"fin":94,"def":29,"loss":369125.68},{"y":2016,"g":"B","t":60,"h":"OTHER","n":1,"vol":14000.0,"rate":11.39,"inc":104000.0,"fin":1,"def":0,"loss":0.0},{"y":2016,"g":"B","t":60,"h":"OWN","n":30,"vol":613375.0,"rate":306.87,"inc":2228261.0,"fin":8,"def":2,"loss":19098.88},{"y":2016,"g":"B","t":60,"h":"RENT","n":67,"vol":1278575.0,"rate":691.47,"inc":5605644.0,"fin":31,"def":8,"loss":97778.96},{"y":2016,"g":"C","t":36,"h":"MORTGAGE","n":669,"vol":9505625.0,"rate":9190.86,"inc":55422049.95,"fin":488,"def":96,"loss":813499.13},{"y":2016,"g":"C","t":36,"h":"OWN","n":265,"vol":3178475.0,"rate":3636.03,"inc":17742399.94,"fin":190,"def":36,"loss":286101.03},{"y":2016,"g":"C","t":36,"h":"RENT","n":676,"vol":7727200.0,"rate":9270.76,"inc":43387116.43,"fin":480,"def":135,"loss":1024295.39},{"y":2016,"g":"C","t":60,"h":"MORTGAGE","n":393,"vol":8087150.0,"rate":5487.61,"inc":37335457.98,"fin":206,"def":62,"loss":904480.11},{"y":2016,"g":"C","t":60,"h":"OWN","n":76,"vol":1497925.0,"rate":1042.2,"inc":6775841.0,"fin":48,"def":14,"loss":214898.93},{"y":2016,"g":"C","t":60,"h":"RENT","n":234,"vol":4061225.0,"rate":3267.76,"inc":17702980.51,"fin":127,"def":54,"loss":649530.95},{"y":2016,"g":"D","t":36,"h":"MORTGAGE","n":235,"vol":3493700.0,"rate":4234.55,"inc":16951942.0,"fin":193,"def":52,"loss":497301.27},{"y":2016,"g":"D","t":36,"h":"OWN","n":86,"vol":1039050.0,"rate":1578.14,"inc":5489617.0,"fin":68,"def":29,"loss":167603.77},{"y":2016,"g":"D","t":36,"h":"RENT","n":322,"vol":3584625.0,"rate":5816.3,"inc":17289818.5,"fin":233,"def":103,"loss":758702.61},{"y":2016,"g":"D","t":60,"h":"MORTGAGE","n":222,"vol":4744550.0,"rate":4168.58,"inc":20131163.44,"fin":133,"def":56,"loss":810054.6},{"y":2016,"g":"D","t":60,"h":"OWN","n":43,"vol":852150.0,"rate":793.33,"inc":4079608.0,"fin":24,"def":12,"loss":194518.2},{"y":2016,"g":"D","t":60,"h":"RENT","n":128,"vol":2374000.0,"rate":2360.62,"inc":9244214.0,"fin":76,"def":34,"loss":476504.32},{"y":2016,"g":"E","t":36,"h":"MORTGAGE","n":51,"vol":777775.0,"rate":1141.58,"inc":3489419.76,"fin":42,"def":12,"loss":95014.08},{"y":2016,"g":"E","t":36,"h":"OWN","n":17,"vol":230175.0,"rate":379.68,"inc":959106.0,"fin":14,"def":7,"loss":67970.77},{"y":2016,"g":"E","t":36,"h":"RENT","n":88,"vol":1107925.0,"rate":1998.7,"inc":4978524.4,"fin":63,"def":33,"loss":346179.97},{"y":2016,"g":"E","t":60,"h":"MORTGAGE","n":119,"vol":2455100.0,"rate":2643.82,"inc":9057799.04,"fin":91,"def":49,"loss":730419.83},{"y":2016,"g":"E","t":60,"h":"OWN","n":32,"vol":694450.0,"rate":715.71,"inc":2611948.0,"fin":25,"def":9,"loss":116265.16},{"y":2016,"g":"E","t":60,"h":"RENT","n":93,"vol":1843050.0,"rate":2087.99,"inc":6294857.0,"fin":60,"def":35,"loss":521220.35},{"y":2016,"g":"F","t":36,"h":"MORTGAGE","n":16,"vol":261525.0,"rate":411.66,"inc":1275757.0,"fin":15,"def":8,"loss":97064.38},{"y":2016,"g":"F","t":36,"h":"OWN","n":5,"vol":36200.0,"rate":135.79,"inc":227000.0,"fin":4,"def":2,"loss":6520.65},{"y":2016,"g":"F","t":36,"h":"RENT","n":26,"vol":306000.0,"rate":663.41,"inc":1057042.0,"fin":25,"def":14,"loss":119320.53},{"y":2016,"g":"F","t":60,"h":"MORTGAGE","n":65,"vol":1450375.0,"rate":1642.79,"inc":5060838.0,"fin":49,"def":25,"loss":426820.71},{"y":2016,"g":"F","t":60,"h":"OWN","n":11,"vol":236475.0,"rate":290.41,"inc":915896.0,"fin":8,"def":6,"loss":88447.74},{"y":2016,"g":"F","t":60,"h":"RENT","n":49,"vol":1004850.0,"rate":1303.91,"inc":3290981.0,"fin":36,"def":23,"loss":399632.75},{"y":2016,"g":"G","t":36,"h":"MORTGAGE","n":2,"vol":30150.0,"rate":56.22,"inc":94340.0,"fin":2,"def":0,"loss":0.0},{"y":2016,"g":"G","t":36,"h":"RENT","n":4,"vol":45225.0,"rate":113.66,"inc":225656.0,"fin":4,"def":2,"loss":16123.61},{"y":2016,"g":"G","t":60,"h":"MORTGAGE","n":13,"vol":351500.0,"rate":378.12,"inc":1132942.0,"fin":10,"def":4,"loss":104922.61},{"y":2016,"g":"G","t":60,"h":"OWN","n":2,"vol":46475.0,"rate":56.95,"inc":154880.0,"fin":1,"def":0,"loss":0.0},{"y":2016,"g":"G","t":60,"h":"RENT","n":17,"vol":388525.0,"rate":494.72,"inc":1301102.0,"fin":11,"def":7,"loss":139889.97},{"y":2017,"g":"A","t":36,"h":"MORTGAGE","n":708,"vol":10067350.0,"rate":4866.66,"inc":66734173.95,"fin":242,"def":15,"loss":193658.84},{"y":2017,"g":"A","t":36,"h":"OWN","n":158,"vol":1957875.0,"rate":1112.85,"inc":13539794.13,"fin":55,"def":2,"loss":0.0},{"y":2017,"g":"A","t":36,"h":"RENT","n":420,"vol":4976950.0,"rate":3008.27,"inc":32212733.0,"fin":141,"def":8,"loss":92703.42},{"y":2017,"g":"A","t":60,"h":"MORTGAGE","n":48,"vol":1021125.0,"rate":371.31,"inc":5550263.34,"fin":11,"def":1,"loss":12439.24},{"y":2017,"g":"A","t":60,"h":"OWN","n":1,"vol":24000.0,"rate":7.97,"inc":172000.0,"fin":0,"def":0,"loss":0.0},{"y":2017,"g":"A","t":60,"h":"RENT","n":2,"vol":29000.0,"rate":15.96,"inc":226000.0,"fin":1,"def":0,"loss":0.0},{"y":2017,"g":"B","t":36,"h":"MORTGAGE","n":940,"vol":11468825.0,"rate":9873.14,"inc":78006879.55,"fin":374,"def":48,"loss":445545.43},{"y":2017,"g":"B","t":36,"h":"OTHER","n":3,"vol":60200.0,"rate":30.22,"inc":270000.0,"fin":2,"def":1,"loss":23031.72},{"y":2017,"g":"B","t":36,"h":"OWN","n":231,"vol":2698750.0,"rate":2434.35,"inc":16533093.22,"fin":91,"def":18,"loss":147024.97},{"y":2017,"g":"B","t":36,"h":"RENT","n":830,"vol":9042900.0,"rate":8754.78,"inc":54985143.53,"fin":291,"def":52,"loss":346851.15},{"y":2017,"g":"B","t":60,"h":"MORTGAGE","n":285,"vol":6668250.0,"rate":3037.66,"inc":27633508.96,"fin":62,"def":11,"loss":216208.88},{"y":2017,"g":"B","t":60,"h":"OTHER","n":2,"vol":65000.0,"rate":22.83,"inc":289600.0,"fin":0,"def":0,"loss":0.0},{"y":2017,"g":"B","t":60,"h":"OWN","n":45,"vol":952425.0,"rate":479.93,"inc":3396941.0,"fin":10,"def":1,"loss":13007.68},{"y":2017,"g":"B","t":60,"h":"RENT","n":105,"vol":2147175.0,"rate":1120.41,"inc":9043218.0,"fin":22,"def":4,"loss":76055.23},{"y":2017,"g":"C","t":36,"h":"MORTGAGE","n":643,"vol":8638275.0,"rate":8988.98,"inc":51463181.02,"fin":279,"def":66,"loss":631699.92},{"y":2017,"g":"C","t":36,"h":"OWN","n":209,"vol":2448600.0,"rate":2960.18,"inc":12604553.47,"fin":81,"def":22,"loss":197127.61},{"y":2017,"g":"C","t":36,"h":"RENT","n":757,"vol":7948600.0,"rate":10748.64,"inc":45896366.68,"fin":323,"def":109,"loss":865623.76},{"y":2017,"g":"C","t":60,"h":"MORTGAGE","n":600,"vol":12983875.0,"rate":8642.3,"inc":52091283.79,"fin":167,"def":43,"loss":771812.98},{"y":2017,"g":"C","t":60,"h":"OWN","n":97,"vol":1984525.0,"rate":1392.2,"inc":7706986.8,"fin":25,"def":4,"loss":65570.56},{"y":2017,"g":"C","t":60,"h":"RENT","n":315,"vol":6103425.0,"rate":4561.71,"inc":25395243.86,"fin":84,"def":34,"loss":560104.03},{"y":2017,"g":"D","t":36,"h":"MORTGAGE","n":220,"vol":3083175.0,"rate":4163.35,"inc":17423772.67,"fin":116,"def":31,"loss":414783.07},{"y":2017,"g":"D","t":36,"h":"OTHER","n":1,"vol":35000.0,"rate":19.99,"inc":175000.0,"fin":1,"def":0,"loss":0.0},{"y":2017,"g":"D","t":36,"h":"OWN","n":81,"vol":976950.0,"rate":1513.17,"inc":5704546.0,"fin":35,"def":9,"loss":130408.46},{"y":2017,"g":"D","t":36,"h":"RENT","n":303,"vol":3632500.0,"rate":5657.92,"inc":19555371.0,"fin":138,"def":49,"loss":491335.87},{"y":2017,"g":"D","t":60,"h":"MORTGAGE","n":204,"vol":4367325.0,"rate":3855.78,"inc":17484861.1,"fin":67,"def":22,"loss":358562.73},{"y":2017,"g":"D","t":60,"h":"OWN","n":32,"vol":612700.0,"rate":601.98,"inc":2503537.8,"fin":14,"def":3,"loss":35240.74},{"y":2017,"g":"D","t":60,"h":"RENT","n":143,"vol":2736600.0,"rate":2723.6,"inc":10452537.0,"fin":51,"def":21,"loss":366197.63},{"y":2017,"g":"E","t":36,"h":"MORTGAGE","n":54,"vol":1046875.0,"rate":1326.56,"inc":4156160.0,"fin":29,"def":11,"loss":210877.26},{"y":2017,"g":"E","t":36,"h":"OWN","n":26,"vol":262325.0,"rate":635.06,"inc":1416235.6,"fin":17,"def":6,"loss":51073.66},{"y":2017,"g":"E","t":36,"h":"RENT","n":91,"vol":970425.0,"rate":2220.03,"inc":5142350.0,"fin":44,"def":14,"loss":153988.32},{"y":2017,"g":"E","t":60,"h":"MORTGAGE","n":103,"vol":2378125.0,"rate":2587.0,"inc":8797787.0,"fin":39,"def":13,"loss":197005.33},{"y":2017,"g":"E","t":60,"h":"OTHER","n":1,"vol":16000.0,"rate":23.99,"inc":36000.0,"fin":1,"def":0,"loss":0.0},{"y":2017,"g":"E","t":60,"h":"OWN","n":25,"vol":460625.0,"rate":625.62,"inc":2085024.0,"fin":12,"def":6,"loss":93165.88},{"y":2017,"g":"E","t":60,"h":"RENT","n":78,"vol":1483750.0,"rate":1954.67,"inc":5285149.0,"fin":34,"def":22,"loss":362662.42},{"y":2017,"g":"F","t":36,"h":"MORTGAGE","n":7,"vol":139825.0,"rate":211.29,"inc":505431.0,"fin":5,"def":1,"loss":18600.74},{"y":2017,"g":"F","t":36,"h":"OWN","n":3,"vol":28650.0,"rate":89.64,"inc":157500.0,"fin":2,"def":1,"loss":7267.28},{"y":2017,"g":"F","t":36,"h":"RENT","n":13,"vol":116975.0,"rate":391.5,"inc":659700.0,"fin":11,"def":5,"loss":32582.63},{"y":2017,"g":"F","t":60,"h":"MORTGAGE","n":27,"vol":568925.0,"rate":807.81,"inc":2227078.0,"fin":18,"def":5,"loss":100064.79},{"y":2017,"g":"F","t":60,"h":"OWN","n":9,"vol":159375.0,"rate":266.03,"inc":740292.0,"fin":4,"def":1,"loss":23782.44},{"y":2017,"g":"F","t":60,"h":"RENT","n":35,"vol":687875.0,"rate":1032.27,"inc":2187533.72,"fin":17,"def":13,"loss":219532.21},{"y":2017,"g":"G","t":36,"h":"MORTGAGE","n":6,"vol":156000.0,"rate":185.24,"inc":436750.0,"fin":4,"def":2,"loss":60086.07},{"y":2017,"g":"G","t":36,"h":"OWN","n":1,"vol":35000.0,"rate":30.84,"inc":82000.0,"fin":1,"def":1,"loss":29723.78},{"y":2017,"g":"G","t":36,"h":"RENT","n":7,"vol":91525.0,"rate":216.33,"inc":311900.0,"fin":5,"def":2,"loss":26685.16},{"y":2017,"g":"G","t":60,"h":"MORTGAGE","n":25,"vol":566425.0,"rate":771.65,"inc":2472529.0,"fin":12,"def":9,"loss":181951.13},{"y":2017,"g":"G","t":60,"h":"OWN","n":5,"vol":128600.0,"rate":154.35,"inc":333250.0,"fin":2,"def":0,"loss":0.0},{"y":2017,"g":"G","t":60,"h":"RENT","n":17,"vol":335425.0,"rate":525.08,"inc":1284596.0,"fin":11,"def":6,"loss":118386.4},{"y":2018,"g":"A","t":36,"h":"MORTGAGE","n":1122,"vol":18057350.0,"rate":7795.48,"inc":108350283.72,"fin":114,"def":2,"loss":24796.74},{"y":2018,"g":"A","t":36,"h":"OTHER","n":2,"vol":44000.0,"rate":15.4,"inc":155000.0,"fin":0,"def":0,"loss":0.0},{"y":2018,"g":"A","t":36,"h":"OWN","n":290,"vol":4293575.0,"rate":2062.61,"inc":22832251.0,"fin":33,"def":3,"loss":21340.42},{"y":2018,"g":"A","t":36,"h":"RENT","n":777,"vol":9935075.0,"rate":5574.14,"inc":57751347.36,"fin":73,"def":3,"loss":36021.42},{"y":2018,"g":"A","t":60,"h":"MORTGAGE","n":140,"vol":3517925.0,"rate":1004.86,"inc":15162050.0,"fin":4,"def":2,"loss":56394.06},{"y":2018,"g":"A","t":60,"h":"OTHER","n":1,"vol":15000.0,"rate":6.11,"inc":126000.0,"fin":0,"def":0,"loss":0.0},{"y":2018,"g":"A","t":60,"h":"OWN","n":17,"vol":403700.0,"rate":123.99,"inc":1424000.0,"fin":3,"def":0,"loss":0.0},{"y":2018,"g":"A","t":60,"h":"RENT","n":38,"vol":883475.0,"rate":278.79,"inc":3206216.0,"fin":1,"def":0,"loss":0.0},{"y":2018,"g":"B","t":36,"h":"MORTGAGE","n":768,"vol":11016950.0,"rate":8326.62,"inc":68115959.62,"fin":97,"def":9,"loss":134140.17},{"y":2018,"g":"B","t":36,"h":"OTHER","n":2,"vol":8025.0,"rate":20.94,"inc":52583.0,"fin":0,"def":0,"loss":0.0},{"y":2018,"g":"B","t":36,"h":"OWN","n":245,"vol":3080875.0,"rate":2669.01,"inc":17043721.7,"fin":35,"def":5,"loss":44753.38},{"y":2018,"g":"B","t":36,"h":"RENT","n":754,"vol":8872125.0,"rate":8217.65,"inc":51570280.95,"fin":84,"def":18,"loss":211354.74},{"y":2018,"g":"B","t":60,"h":"MORTGAGE","n":478,"vol":11179550.0,"rate":5293.45,"inc":47141055.6,"fin":40,"def":4,"loss":93877.79},{"y":2018,"g":"B","t":60,"h":"OWN","n":89,"vol":2075125.0,"rate":980.66,"inc":8226310.0,"fin":5,"def":0,"loss":0.0},{"y":2018,"g":"B","t":60,"h":"RENT","n":195,"vol":4214300.0,"rate":2177.16,"inc":15315948.0,"fin":11,"def":3,"loss":77860.8},{"y":2018,"g":"C","t":36,"h":"MORTGAGE","n":530,"vol":7136175.0,"rate":7773.57,"inc":40941582.79,"fin":78,"def":10,"loss":87096.61},{"y":2018,"g":"C","t":36,"h":"OWN","n":178,"vol":2090125.0,"rate":2632.83,"inc":10896274.8,"fin":22,"def":2,"loss":28228.49},{"y":2018,"g":"C","t":36,"h":"RENT","n":654,"vol":7629150.0,"rate":9625.13,"inc":41075699.79,"fin":84,"def":15,"loss":218129.11},{"y":2018,"g":"C","t":60,"h":"MORTGAGE","n":468,"vol":10811025.0,"rate":6867.03,"inc":42366492.69,"fin":66,"def":14,"loss":339478.46},{"y":2018,"g":"C","t":60,"h":"OWN","n":80,"vol":1804650.0,"rate":1180.15,"inc":6038367.0,"fin":7,"def":1,"loss":35783.81},{"y":2018,"g":"C","t":60,"h":"RENT","n":301,"vol":6332225.0,"rate":4450.31,"inc":22142233.6,"fin":24,"def":6,"loss":127141.56},{"y":2018,"g":"D","t":36,"h":"MORTGAGE","n":259,"vol":3452025.0,"rate":5005.63,"inc":19869212.24,"fin":42,"def":8,"loss":60755.99},{"y":2018,"g":"D","t":36,"h":"OWN","n":91,"vol":1059825.0,"rate":1781.95,"inc":5918744.92,"fin":26,"def":9,"loss":150334.82},{"y":2018,"g":"D","t":36,"h":"RENT","n":260,"vol":3363375.0,"rate":5047.55,"inc":17341221.04,"fin":35,"def":16,"loss":216173.78},{"y":2018,"g":"D","t":60,"h":"MORTGAGE","n":285,"vol":6052225.0,"rate":5573.19,"inc":22828816.68,"fin":30,"def":6,"loss":98556.02},{"y":2018,"g":"D","t":60,"h":"OTHER","n":1,"vol":30000.0,"rate":20.89,"inc":50000.0,"fin":0,"def":0,"loss":0.0},{"y":2018,"g":"D","t":60,"h":"OWN","n":61,"vol":1236875.0,"rate":1194.54,"inc":3818601.28,"fin":8,"def":2,"loss":56379.79},{"y":2018,"g":"D","t":60,"h":"RENT","n":243,"vol":4622250.0,"rate":4820.07,"inc":17035183.44,"fin":31,"def":11,"loss":238249.95},{"y":2018,"g":"E","t":36,"h":"MORTGAGE","n":64,"vol":858350.0,"rate":1577.33,"inc":5775629.0,"fin":10,"def":3,"loss":56761.05},{"y":2018,"g":"E","t":36,"h":"OWN","n":31,"vol":327000.0,"rate":761.13,"inc":1889883.0,"fin":5,"def":1,"loss":4710.33},{"y":2018,"g":"E","t":36,"h":"RENT","n":86,"vol":774300.0,"rate":2134.08,"inc":5076700.0,"fin":14,"def":6,"loss":36676.99},{"y":2018,"g":"E","t":60,"h":"MORTGAGE","n":101,"vol":2027800.0,"rate":2599.58,"inc":9189765.84,"fin":14,"def":3,"loss":52712.82},{"y":2018,"g":"E","t":60,"h":"OWN","n":20,"vol":358125.0,"rate":511.48,"inc":1256151.0,"fin":5,"def":2,"loss":16926.54},{"y":2018,"g":"E","t":60,"h":"RENT","n":70,"vol":1378150.0,"rate":1792.6,"inc":4613047.0,"fin":10,"def":7,"loss":151884.29},{"y":2018,"g":"F","t":36,"h":"MORTGAGE","n":4,"vol":49000.0,"rate":119.81,"inc":242000.0,"fin":1,"def":0,"loss":0.0},{"y":2018,"g":"F","t":36,"h":"RENT","n":3,"vol":39450.0,"rate":91.09,"inc":252900.0,"fin":1,"def":1,"loss":3930.93},{"y":2018,"g":"F","t":60,"h":"MORTGAGE","n":23,"vol":497975.0,"rate":677.67,"inc":1921600.0,"fin":7,"def":2,"loss":54415.16},{"y":2018,"g":"F","t":60,"h":"OWN","n":5,"vol":82250.0,"rate":146.5,"inc":243600.0,"fin":2,"def":1,"loss":11532.11},{"y":2018,"g":"F","t":60,"h":"RENT","n":24,"vol":424400.0,"rate":711.51,"inc":1393551.0,"fin":6,"def":2,"loss":41883.46},{"y":2018,"g":"G","t":36,"h":"MORTGAGE","n":1,"vol":35000.0,"rate":30.99,"inc":70960.0,"fin":0,"def":0,"loss":0.0},{"y":2018,"g":"G","t":36,"h":"RENT","n":1,"vol":18800.0,"rate":30.99,"inc":60000.0,"fin":0,"def":0,"loss":0.0},{"y":2018,"g":"G","t":60,"h":"MORTGAGE","n":6,"vol":145775.0,"rate":184.79,"inc":426779.0,"fin":0,"def":0,"loss":0.0},{"y":2018,"g":"G","t":60,"h":"OWN","n":1,"vol":20000.0,"rate":30.79,"inc":85000.0,"fin":0,"def":0,"loss":0.0},{"y":2018,"g":"G","t":60,"h":"RENT","n":4,"vol":85400.0,"rate":123.21,"inc":190280.0,"fin":0,"def":0,"loss":0.0}];
+
+const CAPS = { A: 8, B: 14, C: 22, D: 30, E: 38, F: 45, G: 50 };
+const fGrade = document.getElementById("fGrade");
+const fTerm = document.getElementById("fTerm");
+const fHome = document.getElementById("fHome");
+const fYearFrom = document.getElementById("fYearFrom");
+const fYearTo = document.getElementById("fYearTo");
+const tip = document.getElementById("tip");
+
+let yearMode = "count";
+
+const grades = [...new Set(CUBE.map(r => r.g))].sort();
+const homes = ["MORTGAGE", "OWN", "RENT", "OTHER"].filter(h => CUBE.some(r => r.h === h));
+const years = [...new Set(CUBE.map(r => r.y))].sort((a,b) => a - b);
+
+grades.forEach(g => fGrade.add(new Option("Grade " + g, g)));
+homes.forEach(h => fHome.add(new Option(h, h)));
+years.forEach(y => { fYearFrom.add(new Option(y, y)); fYearTo.add(new Option(y, y)); });
+fYearFrom.value = years[0]; fYearTo.value = years[years.length - 1];
+
+const fmtInt = n => Math.round(n).toLocaleString("en-US");
+const fmtCur = n => "$" + Math.round(n).toLocaleString("en-US");
+const fmtM = n => "$" + (n / 1e6).toFixed(2) + "M";
+
+function showTip(e, html) {
+  tip.innerHTML = html;
+  tip.style.display = "block";
+  tip.style.left = Math.min(window.innerWidth - 240, e.clientX + 12) + "px";
+  tip.style.top = Math.min(window.innerHeight - 110, e.clientY + 12) + "px";
+}
+function hideTip() { tip.style.display = "none"; }
+
+function getRows() {
+  const g = fGrade.value, t = fTerm.value, h = fHome.value;
+  let y1 = Number(fYearFrom.value), y2 = Number(fYearTo.value);
+  if (y1 > y2) [y1, y2] = [y2, y1];
+  return CUBE.filter(r =>
+    (g === "ALL" || r.g === g) &&
+    (t === "ALL" || String(r.t) === t) &&
+    (h === "ALL" || r.h === h) &&
+    r.y >= y1 && r.y <= y2
+  );
+}
+
+// Smooth green -> yellow -> red heat map
+function heatColor(val, min, max) {
+  const ratio = max === min ? 0.5 : Math.max(0, Math.min(1, (val - min) / (max - min)));
+  if (ratio < 0.5) {
+    const p = ratio * 2;
+    const r = Math.round(22 + p * (234 - 22));
+    const g = Math.round(163 + p * (179 - 163));
+    const b = Math.round(74 + p * (8 - 74));
+    return `rgba(${r},${g},${b},0.78)`;
+  } else {
+    const p = (ratio - 0.5) * 2;
+    const r = Math.round(234 + p * (220 - 234));
+    const g = Math.round(179 + p * (38 - 179));
+    const b = Math.round(8 + p * (38 - 8));
+    return `rgba(${r},${g},${b},0.85)`;
+  }
+}
+
+function renderGradeTop(rows) {
+  const m = {};
+  rows.forEach(r => { if (!m[r.g]) m[r.g] = { fin:0, def:0, vol:0, n:0 }; m[r.g].fin+=r.fin; m[r.g].def+=r.def; m[r.g].vol+=r.vol; m[r.g].n+=r.n; });
+  const keys = Object.keys(m).sort();
+  const data = keys.map(k => ({ k, pct: m[k].fin ? m[k].def/m[k].fin*100 : 0, cap: CAPS[k]||20, fin: m[k].fin, def: m[k].def, vol: m[k].vol }));
+  const maxV = Math.max(60, ...data.map(d => Math.max(d.pct, d.cap) + 8));
+  const W = 400, H = 225, pad = { l: 34, r: 12, t: 18, b: 28 };
+  const cw = W - pad.l - pad.r, ch = H - pad.t - pad.b;
+  const bw = data.length ? Math.min(34, (cw / data.length) * 0.62) : 24;
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}">`;
+  [0,20,40,60].forEach(t => {
+    const y = pad.t + ch - (t/maxV)*ch;
+    svg += `<line x1="${pad.l}" x2="${W-pad.r}" y1="${y}" y2="${y}" stroke="rgba(255,255,255,0.09)" stroke-dasharray="3,3"/>`;
+    svg += `<text x="${pad.l-5}" y="${y+3}" text-anchor="end" font-size="9.5" fill="#94a3b8">${t}%</text>`;
+  });
+  let pts = [];
+  data.forEach((d,i) => {
+    const cx = pad.l + (i+0.5)*(cw/data.length);
+    const bh = (d.pct/maxV)*ch, y = pad.t + ch - bh;
+    const cy = pad.t + ch - (d.cap/maxV)*ch;
+    pts.push(`${cx.toFixed(1)},${cy.toFixed(1)}`);
+    const tipTxt = `<b>Grade ${d.k}</b><br>Default Rate: <b>${d.pct.toFixed(2)}%</b> (Cap ${d.cap}%)<br>Defaults: ${fmtInt(d.def)} / ${fmtInt(d.fin)}<br>Volume: ${fmtM(d.vol)}`;
+    svg += `<rect class="hov" x="${cx-bw/2}" y="${y}" width="${bw}" height="${Math.max(1,bh)}" rx="3" fill="#f97316" data-tip="${encodeURIComponent(tipTxt)}"/>`;
+    svg += `<text x="${cx}" y="${y-4}" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">${d.pct.toFixed(0)}%</text>`;
+    svg += `<text x="${cx}" y="${H-10}" text-anchor="middle" font-size="11" font-weight="700" fill="#cbd5e1">${d.k}</text>`;
+  });
+  if (pts.length > 1) svg += `<polyline fill="none" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="4,3" points="${pts.join(" ")}"/>`;
+  svg += `</svg>`;
+  document.getElementById("chartGradeTop").innerHTML = svg;
+}
+
+function renderMatrix(rows) {
+  const homesOrder = ["MORTGAGE", "RENT", "OWN"];
+  let tbl = `<thead><tr><th>Segment</th><th>Total Loans</th><th>Default Rate %</th><th>Loan Volume</th></tr></thead><tbody>`;
+  let allRates = [], allVols = [];
+  const buckets = [];
+  homesOrder.forEach(h => {
+    const hRows = rows.filter(r => r.h === h);
+    if (!hRows.length) return;
+    const byG = {};
+    hRows.forEach(r => { if (!byG[r.g]) byG[r.g] = { n:0, fin:0, def:0, vol:0 }; byG[r.g].n+=r.n; byG[r.g].fin+=r.fin; byG[r.g].def+=r.def; byG[r.g].vol+=r.vol; });
+    const gList = Object.keys(byG).sort().map(g => {
+      const rate = byG[g].fin ? byG[g].def/byG[g].fin*100 : 0;
+      allRates.push(rate); allVols.push(byG[g].vol);
+      return { g, ...byG[g], rate };
+    });
+    buckets.push({ h, gList });
+  });
+  const rMin = Math.min(...allRates, 5), rMax = Math.max(...allRates, 50);
+  const vMin = Math.min(...allVols, 0), vMax = Math.max(...allVols, 1e6);
+
+  buckets.forEach(b => {
+    tbl += `<tr class="group-hdr"><td colspan="4">${b.h}</td></tr>`;
+    b.gList.forEach(d => {
+      tbl += `<tr>
+        <td class="label-cell">Grade ${d.g}</td>
+        <td style="background:rgba(16,185,129,0.38);">${fmtInt(d.n)}</td>
+        <td style="background:${heatColor(d.rate, rMin, rMax)};">${d.fin ? d.rate.toFixed(2)+"%" : "—"}</td>
+        <td style="background:${heatColor(d.vol, vMin, vMax)};">${fmtM(d.vol)}</td>
+      </tr>`;
+    });
+  });
+  tbl += `</tbody>`;
+  document.getElementById("matrixTable").innerHTML = tbl;
+
+  // Full grade table for Tab 3
+  const gm = {};
+  rows.forEach(r => { if (!gm[r.g]) gm[r.g] = { n:0, fin:0, def:0, vol:0, loss:0 }; gm[r.g].n+=r.n; gm[r.g].fin+=r.fin; gm[r.g].def+=r.def; gm[r.g].vol+=r.vol; gm[r.g].loss+=r.loss; });
+  let ft = `<thead><tr><th>Grade</th><th>Loans</th><th>Volume</th><th>Finalized</th><th>Defaults</th><th>Default %</th><th>Policy Cap</th><th>Net Loss</th></tr></thead><tbody>`;
+  Object.keys(gm).sort().forEach(g => {
+    const d = gm[g], rate = d.fin ? d.def/d.fin*100 : 0;
+    ft += `<tr><td class="label-cell"><b>Grade ${g}</b></td><td>${fmtInt(d.n)}</td><td>${fmtM(d.vol)}</td><td>${fmtInt(d.fin)}</td><td>${fmtInt(d.def)}</td><td style="background:${heatColor(rate, 5, 55)};">${d.fin?rate.toFixed(2)+"%":"—"}</td><td>${CAPS[g]}%</td><td>${fmtM(d.loss)}</td></tr>`;
+  });
+  ft += `</tbody>`;
+  document.getElementById("fullGradeTable").innerHTML = ft;
+}
+
+function renderTermTop(rows) {
+  const m = { 36: { fin:0, def:0, vol:0, n:0 }, 60: { fin:0, def:0, vol:0, n:0 } };
+  rows.forEach(r => { if (m[r.t]) { m[r.t].fin+=r.fin; m[r.t].def+=r.def; m[r.t].vol+=r.vol; m[r.t].n+=r.n; }});
+  const data = [60, 36].map(t => ({ label: t+"m", pct: m[t].fin ? m[t].def/m[t].fin*100 : 0, avgLoan: m[t].n ? m[t].vol/m[t].n : 0, def: m[t].def, fin: m[t].fin }));
+  const maxV = Math.max(40, ...data.map(d => d.pct + 8));
+  const W = 400, H = 205, pad = { l: 44, r: 58, t: 24, b: 30 };
+  const cw = W - pad.l - pad.r, ch = H - pad.t - pad.b;
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}">`;
+  [0,10,20,30,40].forEach(t => {
+    const x = pad.l + (t/maxV)*cw;
+    svg += `<line x1="${x}" x2="${x}" y1="${pad.t}" y2="${H-pad.b}" stroke="rgba(255,255,255,0.09)" stroke-dasharray="3,3"/>`;
+    svg += `<text x="${x}" y="${H-10}" text-anchor="middle" font-size="9.5" fill="#94a3b8">${t}%</text>`;
+  });
+  data.forEach((d,i) => {
+    const cy = pad.t + (i+0.5)*(ch/data.length);
+    const bw = (d.pct/maxV)*cw;
+    const tipTxt = `<b>${d.label} Term</b><br>Default Rate: <b>${d.pct.toFixed(2)}%</b><br>Avg Loan: <b>${fmtCur(d.avgLoan)}</b><br>Defaults: ${fmtInt(d.def)} / ${fmtInt(d.fin)}`;
+    svg += `<text x="${pad.l-8}" y="${cy+4}" text-anchor="end" font-size="11.5" font-weight="700" fill="#e2e8f0">${d.label}</text>`;
+    svg += `<rect class="hov" x="${pad.l}" y="${cy-22}" width="${Math.max(2,bw)}" height="44" rx="4" fill="#f97316" data-tip="${encodeURIComponent(tipTxt)}"/>`;
+    svg += `<text x="${pad.l+bw+7}" y="${cy+4}" font-size="11.5" font-weight="800" fill="#fff">${d.pct.toFixed(1)}%</text>`;
+  });
+  svg += `</svg>`;
+  document.getElementById("chartTermTop").innerHTML = svg;
+}
+
+function renderDonut(rows) {
+  const fin = rows.reduce((s,r) => s+r.fin, 0);
+  const def = rows.reduce((s,r) => s+r.def, 0);
+  const paid = Math.max(0, fin - def);
+  const defPct = fin ? def/fin : 0;
+  const r = 64, cx = 180, cy = 104, circ = 2 * Math.PI * r;
+  const defLen = defPct * circ;
+  const paidLen = circ - defLen;
+
+  const tDef = `<b>Defaulted</b><br>${fmtInt(def)} loans (${(defPct*100).toFixed(2)}%)`;
+  const tPaid = `<b>Fully Paid</b><br>${fmtInt(paid)} loans (${((1-defPct)*100).toFixed(2)}%)`;
+
+  let svg = `<svg viewBox="0 0 360 210">`;
+  svg += `<circle class="hov" cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#0d9488" stroke-width="26" data-tip="${encodeURIComponent(tPaid)}"/>`;
+  svg += `<circle class="hov" cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#f97316" stroke-width="26" stroke-dasharray="${defLen} ${paidLen}" transform="rotate(-90 ${cx} ${cy})" data-tip="${encodeURIComponent(tDef)}"/>`;
+  svg += `<text x="${cx}" y="${cy-2}" text-anchor="middle" font-size="18" font-weight="800" fill="#fff">${(defPct*100).toFixed(2)}%</text>`;
+  svg += `<text x="${cx}" y="${cy+15}" text-anchor="middle" font-size="10" fill="#94a3b8">Default Rate</text>`;
+  svg += `<text x="58" y="64" font-size="11" font-weight="700" fill="#fb923c">Default</text><text x="58" y="79" font-size="11" fill="#e2e8f0">${(defPct*100).toFixed(2)}%</text>`;
+  svg += `<text x="274" y="148" font-size="11" font-weight="700" fill="#2dd4bf">Non-Default</text><text x="274" y="163" font-size="11" fill="#e2e8f0">${((1-defPct)*100).toFixed(2)}%</text>`;
+  svg += `</svg>`;
+  document.getElementById("chartDonut").innerHTML = svg;
+}
+
+function renderYearBot(rows) {
+  const m = {};
+  rows.forEach(r => { if (!m[r.y]) m[r.y] = { n:0, vol:0, fin:0, def:0 }; m[r.y].n+=r.n; m[r.y].vol+=r.vol; m[r.y].fin+=r.fin; m[r.y].def+=r.def; });
+  const yrs = Object.keys(m).map(Number).sort((a,b) => a-b);
+  const data = yrs.map(y => ({ y, volM: m[y].vol/1e6, n: m[y].n, defPct: m[y].fin ? m[y].def/m[y].fin*100 : 0 }));
+  const isCnt = yearMode === "count";
+  const maxVol = Math.max(10, ...data.map(d => d.volM * 1.18));
+  const maxR = isCnt ? Math.max(100, ...data.map(d => d.n * 1.18)) : Math.max(35, ...data.map(d => d.defPct * 1.18));
+  const W = 410, H = 205, pad = { l: 40, r: 36, t: 18, b: 28 };
+  const cw = W - pad.l - pad.r, ch = H - pad.t - pad.b;
+  const bw = data.length ? Math.min(22, (cw/data.length)*0.62) : 14;
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}">`;
+  [0, 0.5, 1].forEach(f => {
+    const y = pad.t + ch - f*ch;
+    svg += `<line x1="${pad.l}" x2="${W-pad.r}" y1="${y}" y2="${y}" stroke="rgba(255,255,255,0.09)" stroke-dasharray="3,3"/>`;
+    svg += `<text x="${pad.l-5}" y="${y+3}" text-anchor="end" font-size="9" fill="#94a3b8">$${Math.round(f*maxVol)}M</text>`;
+    svg += `<text x="${W-pad.r+5}" y="${y+3}" text-anchor="start" font-size="9" fill="#2dd4bf">${isCnt ? Math.round(f*maxR) : Math.round(f*maxR)+"%"}</text>`;
+  });
+  let pts = [];
+  data.forEach((d,i) => {
+    const cx = pad.l + (i+0.5)*(cw/data.length);
+    const bh = (d.volM/maxVol)*ch, y = pad.t + ch - bh;
+    const ly = pad.t + ch - ((isCnt ? d.n : d.defPct)/maxR)*ch;
+    pts.push([cx, ly, d]);
+    const tipTxt = `<b>Year ${d.y}</b><br>Volume: <b>$${d.volM.toFixed(2)}M</b><br>Loans: <b>${fmtInt(d.n)}</b><br>Default %: <b>${d.defPct.toFixed(2)}%</b>`;
+    svg += `<rect class="hov" x="${cx-bw/2}" y="${y}" width="${bw}" height="${Math.max(1,bh)}" rx="2" fill="#f97316" data-tip="${encodeURIComponent(tipTxt)}"/>`;
+    svg += `<text x="${cx}" y="${H-9}" text-anchor="middle" font-size="8.5" fill="#cbd5e1">${String(d.y).slice(2)}</text>`;
+  });
+  if (pts.length > 1) svg += `<polyline fill="none" stroke="#2dd4bf" stroke-width="2.2" points="${pts.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ")}"/>`;
+  pts.forEach(([cx, ly, d]) => {
+    svg += `<circle cx="${cx}" cy="${ly}" r="2.8" fill="#2dd4bf" stroke="#07080c" stroke-width="1"/>`;
+  });
+  svg += `</svg>`;
+  document.getElementById("chartYearBot").innerHTML = svg;
+}
+
+function renderHomeFull(rows) {
+  const m = {};
+  rows.forEach(r => { if (!m[r.h]) m[r.h] = { n:0, inc:0, vol:0, fin:0, def:0 }; m[r.h].n+=r.n; m[r.h].inc+=r.inc; m[r.h].vol+=r.vol; m[r.h].fin+=r.fin; m[r.h].def+=r.def; });
+  const order = ["MORTGAGE", "OWN", "RENT", "OTHER"].filter(k => m[k] && m[k].n > 0);
+  const data = order.map(k => ({ k, avgInc: m[k].inc/m[k].n, avgLoan: m[k].vol/m[k].n, defPct: m[k].fin ? m[k].def/m[k].fin*100 : 0, n: m[k].n }));
+  const maxV = Math.max(100000, ...data.map(d => Math.max(d.avgInc, d.avgLoan) * 1.15));
+  const W = 760, H = 260, pad = { l: 56, r: 24, t: 24, b: 36 };
+  const cw = W - pad.l - pad.r, ch = H - pad.t - pad.b;
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}">`;
+  for (let i = 0; i <= 4; i++) {
+    const v = (maxV/4)*i, y = pad.t + ch - (v/maxV)*ch;
+    svg += `<line x1="${pad.l}" x2="${W-pad.r}" y1="${y}" y2="${y}" stroke="rgba(255,255,255,0.09)" stroke-dasharray="3,3"/>`;
+    svg += `<text x="${pad.l-8}" y="${y+4}" text-anchor="end" font-size="10.5" fill="#94a3b8">$${Math.round(v/1000)}k</text>`;
+  }
+  const bw = 42;
+  data.forEach((d,i) => {
+    const cx = pad.l + (i+0.5)*(cw/data.length);
+    const h1 = (d.avgInc/maxV)*ch, h2 = (d.avgLoan/maxV)*ch;
+    const info = `<b>${d.k}</b> (${fmtInt(d.n)} loans)<br>Avg Income: <b>${fmtCur(d.avgInc)}</b><br>Avg Loan: <b>${fmtCur(d.avgLoan)}</b><br>Default Rate: <b>${d.defPct.toFixed(2)}%</b>`;
+    svg += `<rect class="hov" x="${cx-bw-3}" y="${pad.t+ch-h1}" width="${bw}" height="${Math.max(1,h1)}" rx="4" fill="#2dd4bf" data-tip="${encodeURIComponent(info)}"/>`;
+    svg += `<rect class="hov" x="${cx+3}" y="${pad.t+ch-h2}" width="${bw}" height="${Math.max(1,h2)}" rx="4" fill="#f97316" data-tip="${encodeURIComponent(info)}"/>`;
+    svg += `<text x="${cx-bw/2-3}" y="${pad.t+ch-h1-5}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2dd4bf">$${(d.avgInc/1000).toFixed(1)}k</text>`;
+    svg += `<text x="${cx+bw/2+3}" y="${pad.t+ch-h2-5}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fb923c">$${(d.avgLoan/1000).toFixed(1)}k</text>`;
+    svg += `<text x="${cx}" y="${H-12}" text-anchor="middle" font-size="12" font-weight="700" fill="#e2e8f0">${d.k} (${d.defPct.toFixed(1)}%)</text>`;
+  });
+  svg += `</svg>`;
+  document.getElementById("chartHomeFull").innerHTML = svg;
+}
+
+function wireTips() {
+  document.querySelectorAll("[data-tip]").forEach(el => {
+    el.addEventListener("mousemove", e => showTip(e, decodeURIComponent(el.getAttribute("data-tip"))));
+    el.addEventListener("mouseleave", hideTip);
+  });
+}
+
+function update() {
+  const rows = getRows();
+  const n = rows.reduce((s,r)=>s+r.n, 0);
+  const vol = rows.reduce((s,r)=>s+r.vol, 0);
+  const rate = rows.reduce((s,r)=>s+r.rate, 0);
+  const fin = rows.reduce((s,r)=>s+r.fin, 0);
+  const def = rows.reduce((s,r)=>s+r.def, 0);
+  const loss = rows.reduce((s,r)=>s+r.loss, 0);
+
+  document.getElementById("kLoans").textContent = fmtInt(n);
+  document.getElementById("kVol").textContent = fmtM(vol);
+  document.getElementById("kAvgLoan").textContent = n ? fmtCur(vol/n) : "—";
+  document.getElementById("kRate").textContent = n ? (rate/n).toFixed(2)+"%" : "—";
+  document.getElementById("kDefRate").textContent = fin ? (def/fin*100).toFixed(2)+"%" : "—";
+  document.getElementById("kNetLoss").textContent = fmtM(loss);
+
+  renderGradeTop(rows);
+  renderMatrix(rows);
+  renderTermTop(rows);
+  renderDonut(rows);
+  renderYearBot(rows);
+  renderHomeFull(rows);
+  wireTips();
+}
+
+document.querySelectorAll(".nav-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+  });
+});
+
+document.getElementById("tCount").addEventListener("click", () => {
+  yearMode = "count";
+  document.getElementById("tCount").classList.add("active");
+  document.getElementById("tDef").classList.remove("active");
+  update();
+});
+document.getElementById("tDef").addEventListener("click", () => {
+  yearMode = "def";
+  document.getElementById("tDef").classList.add("active");
+  document.getElementById("tCount").classList.remove("active");
+  update();
+});
+
+[fGrade, fTerm, fHome, fYearFrom, fYearTo].forEach(el => el.addEventListener("change", update));
+document.getElementById("resetBtn").addEventListener("click", () => {
+  fGrade.value = "ALL"; fTerm.value = "ALL"; fHome.value = "ALL";
+  fYearFrom.value = years[0]; fYearTo.value = years[years.length - 1];
+  update();
+});
+
+update();
+</script>
+</body>
+</html>
