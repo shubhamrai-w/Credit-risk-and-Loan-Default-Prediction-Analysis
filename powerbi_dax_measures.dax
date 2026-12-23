@@ -1,0 +1,93 @@
+-- ============================================================================
+-- Power BI DAX Measures — Credit Risk & Loan Default Prediction System
+-- Table: fact_loans_powerbi
+-- ============================================================================
+
+-- 1. Executive KPI Cards
+Total Loans =
+COUNTROWS ( fact_loans_powerbi )
+
+Total Loan Amount =
+SUM ( fact_loans_powerbi[loan_amnt] )
+
+Avg Loan Amount =
+AVERAGE ( fact_loans_powerbi[loan_amnt] )
+
+Avg Interest Rate % =
+AVERAGE ( fact_loans_powerbi[int_rate] ) / 100
+
+Avg Annual Income =
+AVERAGE ( fact_loans_powerbi[annual_inc] )
+
+-- 2. Default Risk Metrics (Finalized Loans Only: Fully Paid vs. Default)
+Finalized Loans =
+CALCULATE (
+    COUNTROWS ( fact_loans_powerbi ),
+    fact_loans_powerbi[is_finalized] = 1
+)
+
+Defaulted Loans =
+CALCULATE (
+    COUNTROWS ( fact_loans_powerbi ),
+    fact_loans_powerbi[is_finalized] = 1,
+    fact_loans_powerbi[default_flag] = 1
+)
+
+Fully Paid Loans =
+CALCULATE (
+    COUNTROWS ( fact_loans_powerbi ),
+    fact_loans_powerbi[is_finalized] = 1,
+    fact_loans_powerbi[default_flag] = 0
+)
+
+Default Rate % =
+DIVIDE ( [Defaulted Loans], [Finalized Loans], 0 )
+
+-- 3. Time-Intelligence & Origination Growth
+Prev Year Loan Volume =
+CALCULATE (
+    [Total Loan Amount],
+    FILTER (
+        ALL ( fact_loans_powerbi[issue_year] ),
+        fact_loans_powerbi[issue_year] = MAX ( fact_loans_powerbi[issue_year] ) - 1
+    )
+)
+
+YoY Loan Volume Growth % =
+DIVIDE (
+    [Total Loan Amount] - [Prev Year Loan Volume],
+    [Prev Year Loan Volume],
+    BLANK ()
+)
+
+-- 4. Credit Risk Financial Loss Metrics (Step 10 PD / EAD / LGD Preview)
+Total Exposure at Default (EAD) =
+SUM ( fact_loans_powerbi[ead_amount] )
+
+Total Net Loss =
+SUM ( fact_loans_powerbi[loss_amount] )
+
+Realized LGD % =
+DIVIDE ( [Total Net Loss], [Total Exposure at Default (EAD)], 0 )
+
+-- 5. Optimized Dashboard KPIs & SQL Insights (Top-Down Layout Support)
+Avg FICO Score =
+AVERAGE ( fact_loans_powerbi[fico_score] )
+
+Avg DTI % =
+AVERAGE ( fact_loans_powerbi[dti] ) / 100
+
+Active Loans =
+CALCULATE (
+    COUNTROWS ( fact_loans_powerbi ),
+    fact_loans_powerbi[is_finalized] = 0
+)
+
+Default Rate 36m % =
+CALCULATE ( [Default Rate %], fact_loans_powerbi[term_months] = 36 )
+
+Default Rate 60m % =
+CALCULATE ( [Default Rate %], fact_loans_powerbi[term_months] = 60 )
+
+Term Risk Multiple (60m vs 36m) =
+DIVIDE ( [Default Rate 60m %], [Default Rate 36m %], BLANK () )
